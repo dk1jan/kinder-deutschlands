@@ -9,6 +9,7 @@
 	const upcoming = $derived(data.items.filter((i) => !i.past).sort((a, b) => (a.when ?? a.deadline ?? '9').localeCompare(b.when ?? b.deadline ?? '9')));
 	const past = $derived(data.items.filter((i) => i.past));
 	const KIND: Record<string, string> = { event: 'Termin', offer: 'Angebot', notice: 'Hinweis', listing: 'Anzeige' };
+	const places = $derived([['veranstaltungen', 'Veranstaltungen'], ['angebote', 'Freie Plätze'], ['hinweise', 'Hinweise'], ['marktplatz', 'Marktplatz']].filter(([k]) => data.features.includes(k)));
 	let copied = $state(false);
 </script>
 
@@ -20,7 +21,7 @@
 	<p class="lead">Nur was du selbst gemerkt hast. Erinnerungen stellst du direkt am Termin oder Hinweis ein.</p>
 	{#if form && 'error' in form}<Notice kind="error">{form.error}</Notice>{/if}
 
-	{#if !data.items.length}<p class="empty">Noch nichts gemerkt. Tippe bei <a href="/veranstaltungen">Veranstaltungen</a>, <a href="/angebote">Angeboten</a>, <a href="/hinweise">Hinweisen</a> oder im <a href="/marktplatz">Marktplatz</a> auf „Merken“.</p>{/if}
+	{#if !data.items.length}<p class="empty">Noch nichts gemerkt. {#if places.length}Tippe bei {#each places as [k, l], i (k)}{i ? (i === places.length - 1 ? ' oder ' : ', ') : ''}<a href="/{k}">{l}</a>{/each} auf „Merken“.{:else}Orte merkst du dir auf der <a href="/karte">Karte</a>, sie stehen unter <a href="/profil/orte">Meine Orte</a>.{/if}</p>{/if}
 
 	{#if upcoming.length}
 		<ul class="items">

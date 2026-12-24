@@ -9,6 +9,7 @@
 	import { KINDS } from '$lib/places';
 
 	let { data } = $props();
+	const termine = $derived(data.features.includes('veranstaltungen'));
 	let locating = $state(false);
 	let locError = $state('');
 
@@ -36,7 +37,7 @@
 <svelte:head><title>Was machen wir {data.morgen ? 'morgen' : 'heute'}? – Kinder Deutschlands</title></svelte:head>
 
 <div class="container page">
-	<a class="back" href="/veranstaltungen"><Icon name="zurueck" size={18} />Veranstaltungen</a>
+	{#if termine}<a class="back" href="/veranstaltungen"><Icon name="zurueck" size={18} />Veranstaltungen</a>{/if}
 	<h1>Was machen wir {data.morgen ? 'morgen' : 'heute'}?</h1>
 
 	<form method="GET" class="ff">
@@ -62,14 +63,14 @@
 		<div><button class="btn small">Vorschläge zeigen</button></div>
 	</form>
 
-	<section aria-labelledby="t-h">
+	{#if termine}<section aria-labelledby="t-h">
 		<h2 id="t-h">Termine</h2>
 		{#if data.events.length}
 			<div class="list">{#each data.events as e (e.id + e.date)}<EventCard {e} />{/each}</div>
 		{:else}
 			<p class="muted">Für diese Auswahl sind {data.morgen ? 'morgen' : 'heute'} keine Termine eingetragen.</p>
 		{/if}
-	</section>
+	</section>{/if}
 
 	<section aria-labelledby="o-h">
 		<h2 id="o-h">Orte aus der Familienkarte</h2>

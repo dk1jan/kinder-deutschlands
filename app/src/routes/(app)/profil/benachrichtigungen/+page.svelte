@@ -4,6 +4,8 @@
 	import Notice from '$lib/components/Notice.svelte';
 	import { api, disablePush, enablePush, pushState } from '$lib/chat/client.svelte';
 	let { data, form } = $props();
+	// Schalter ausgeblendeter Bereiche (D-098) nicht zeigen, ihren Wert aber beim Speichern behalten
+	const has = (...keys: string[]) => keys.some((k) => data.features.includes(k));
 	let pstate = $state<'an' | 'aus' | 'blockiert' | 'nicht_moeglich' | 'laedt'>('laedt');
 	let msg = $state('');
 	let busy = $state(false);
@@ -93,10 +95,10 @@
 		{#if form?.error}<Notice kind="error">{form.error}</Notice>{/if}
 		<label class="check"><input type="checkbox" name="push_chat" checked={data.s.push_chat} /> Neue Chatnachrichten</label>
 		<label class="check"><input type="checkbox" name="push_community" checked={data.s.push_community} /> Community-Mitteilungen (Antworten, Moderation)</label>
-		<label class="check"><input type="checkbox" name="push_reminders" checked={data.s.push_reminders} /> Erinnerungen, die ich an Terminen oder Fristen selbst eingestellt habe</label>
-		<label class="check"><input type="checkbox" name="push_urgent" checked={data.s.push_urgent} /> Wichtiges sofort: Rundnachrichten des Teams mit Push und dringende Hinweise der Redaktion für meine Radar-Regionen</label>
-		<label class="check"><input type="checkbox" name="push_market" checked={data.s.push_market} /> Neue Anzeigen zu meinen Marktplatz-Suchaufträgen</label>
-		<label class="check"><input type="checkbox" name="push_weather" checked={data.s.push_weather} /> Wetter bei Terminen, zu denen ich komme oder die ich veranstalte (Warnung oder Regen zur Terminzeit)</label>
+		{#if has('veranstaltungen', 'hinweise')}<label class="check"><input type="checkbox" name="push_reminders" checked={data.s.push_reminders} /> Erinnerungen, die ich an Terminen oder Fristen selbst eingestellt habe</label>{:else if data.s.push_reminders}<input type="hidden" name="push_reminders" value="on" />{/if}
+		<label class="check"><input type="checkbox" name="push_urgent" checked={data.s.push_urgent} /> Wichtiges sofort: Rundnachrichten des Teams mit Push{has('hinweise') ? ' und dringende Hinweise der Redaktion für meine Radar-Regionen' : ''}</label>
+		{#if has('marktplatz')}<label class="check"><input type="checkbox" name="push_market" checked={data.s.push_market} /> Neue Anzeigen zu meinen Marktplatz-Suchaufträgen</label>{:else if data.s.push_market}<input type="hidden" name="push_market" value="on" />{/if}
+		{#if has('veranstaltungen')}<label class="check"><input type="checkbox" name="push_weather" checked={data.s.push_weather} /> Wetter bei Terminen, zu denen ich komme oder die ich veranstalte (Warnung oder Regen zur Terminzeit)</label>{:else if data.s.push_weather}<input type="hidden" name="push_weather" value="on" />{/if}
 		<p class="muted small">Amtliche Unwetterwarnungen für deine Regionen (mit eigener Stufe und Push) stellst du unter <a href="/warnungen">Wetter und Warnungen</a> ein.</p>
 		<label class="check"><input type="checkbox" name="quiet" bind:checked={quiet} /> Ruhezeit (keine Push-Hinweise)</label>
 		{#if quiet}

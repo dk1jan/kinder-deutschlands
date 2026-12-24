@@ -52,26 +52,36 @@
 				<strong>Meine Orte</strong>
 				<span>Gemerkte Orte und eigene Vorschläge</span>
 			</a>
+			{#if ['veranstaltungen', 'angebote', 'hinweise', 'marktplatz'].some((k) => data.features.includes(k))}
 			<a href="/profil/merkliste" class="tile">
 				<strong>Merkliste</strong>
 				<span>Gemerkte Termine, Plätze und Fristen, Erinnerungen, Kalender-Link</span>
 			</a>
+			{/if}
+			{#if data.features.includes('radar')}
 			<a href="/radar" class="tile">
 				<strong>Familienradar</strong>
 				<span>Neues aus deiner Region – wöchentlich, täglich oder nur hier</span>
 			</a>
+			{/if}
+			{#if data.features.includes('marktplatz')}
 			<a href="/marktplatz?ansicht=meine" class="tile">
 				<strong>Meine Anzeigen</strong>
 				<span>Marktplatz: Anzeigen, Suchaufträge</span>
 			</a>
+			{/if}
+			{#if data.features.includes('einladungen')}
 			<a href="/einladungen" class="tile">
 				<strong>Einladungen</strong>
 				<span>Eigene Einladungen und Zusagen</span>
 			</a>
+			{/if}
+			{#if data.features.includes('einrichtungen')}
 			<a href="/einrichtungen/verwalten" class="tile">
 				<strong>Meine Einrichtungen</strong>
 				<span>Für Familienzentren, Vereine, Kursanbieter</span>
 			</a>
+			{/if}
 			<a href="/profil/familie" class="tile">
 				<strong>Familie</strong>
 				<span>Konten verbinden, gemeinsam erreichbar</span>

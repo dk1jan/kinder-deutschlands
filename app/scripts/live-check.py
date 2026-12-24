@@ -112,6 +112,9 @@ try:
         # Verschieben mit einem Finger (ziehen) – darf nicht zurückspringen
         cb = anna.locator('.livefull .maplibregl-canvas').bounding_box()
         x, y = cb['x'] + cb['width'] / 2, cb['y'] + cb['height'] / 2
+        # Eigenen Punkt in die Mitte holen: ohne echte Kacheln ist die Fläche sonst einfarbig und das Bild bliebe gleich
+        anna.click('.livefull .lchip:has-text("Du")'); anna.wait_for_timeout(2500)
+        after_zoom = anna.locator('.livefull .maplibregl-canvas').screenshot()
         anna.mouse.move(x, y); anna.mouse.down(); anna.mouse.move(x - 150, y - 120, steps=12); anna.mouse.up()
         anna.wait_for_timeout(600)
         moved = anna.locator('.livefull .maplibregl-canvas').screenshot()

@@ -2,6 +2,7 @@
 // durch den Betreiber (wird mit Datum und Person gespeichert).
 import type { Sql } from './db';
 import { audit } from './audit';
+import { featureStates } from './features';
 import { validTag } from '$lib/affiliate';
 
 export interface AffiliateSettings {
@@ -25,6 +26,8 @@ export async function getAffiliate(sql: Sql): Promise<AffiliateSettings> {
 /** Aktive Kennung für einen Bereich – nie in geschützten Gruppen (D-058). */
 export async function tagFor(sql: Sql, ctx: { protectedGroup: boolean }): Promise<string | null> {
 	if (ctx.protectedGroup) return null;
+	// Beiträge sehen für alle gleich aus: Kennung nur, wenn der Bereich für alle an ist (D-098)
+	if ((await featureStates(sql)).partnerlinks !== 'an') return null;
 	const a = await getAffiliate(sql);
 	return a.enabled && a.amazon_tag ? a.amazon_tag : null;
 }

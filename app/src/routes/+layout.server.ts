@@ -1,6 +1,7 @@
 import type { LayoutServerLoad } from './$types';
 import { db } from '$lib/server/db';
 import { userCan } from '$lib/server/roles';
+import { requestFeatures } from '$lib/server/features';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	const u = locals.user;
@@ -16,6 +17,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		theme: locals.theme,
 		user: u ? { mfaVerified: !!locals.session?.mfaVerified } : null,
 		canAdmin,
+		features: await requestFeatures(db(), locals),
 		unread
 	};
 };

@@ -339,3 +339,11 @@ Der 2FA-Schlüssel wird nach der Einrichtung nie wieder angezeigt. Wechsel der A
 - **Auflagen/Regeln für eine spätere Einbindung:** nur RSS, serverseitig abgerufen und zwischengespeichert (nicht je Besucher); Meldungen unverändert mit Quellenangabe (BBK/warnung.bund.de); sichtbarer Zeitstempel „zuletzt abgerufen“; bei Ausfall oder Veralterung sichtbarer Hinweis statt alter Meldungen; gut sichtbarer Hinweis „keine amtliche Warnung – im Ernstfall gelten NINA, Cell Broadcast, Radio, Sirenen“. Das BBK nennt ausdrücklich die Gefahr verspäteter oder veralteter Warnungen und bittet, auf die direkt angebundenen Warnkanäle zu verweisen.
 - **Nicht geklärt:** Umfang der erlaubten Wiedergabe der RSS-Inhalte (nur Titel + Link oder auch Text) und urheberrechtlicher Status der RSS-Texte – vor dem Bau am Feed selbst prüfen; im Zweifel nur Titel, Gebiet, Zeit und Link.
 - **Status:** Entscheidung dokumentiert, **nichts gebaut**. Bau nur nach Jans „go“ (F-061).
+
+## D-098 · Release 1 klein, Schalter je Funktion (24.12.2026)
+- **Entscheidung Jan:** klein starten; jeder weitere Bereich geht erst nach Test einzeln an; Ziel bleibt, dass am Ende alles läuft und live ist. Es wird keine Anforderung gestrichen.
+- **Immer an (Release 1):** Karte und Orte, Was machen wir heute?, Familien-ID und Kontakte, Chat (mit Live-Standort im Chat), Treffen per QR, Community, Wetter und Warnungen, Lebenslagen-Kompass.
+- **Zwölf Schalter** (`src/lib/features.ts`), je „An“, „Nur Team“ (Zugang zur Verwaltung mit zweitem Faktor), „Aus“ (auch für das Team). Stand in `settings.features`, fehlt er, gilt die Startstellung.
+- **Gesperrt wird auf dem Server** (`hooks.server.ts` nach Route, `notify()`/`pushNotice()` für Mitteilungen), die Oberfläche blendet nur aus. Neue Seiten, Schnittstellen und Mitteilungsarten eines Bereichs müssen in `features.ts` eingetragen werden.
+- **Bewusst:** Mitteilungen während der Sperre werden nicht nachgeholt. Einladungslinks für Gäste (`/e/…`) sind bei „Nur Team“ ebenfalls zu. Aufräumen und Ablauf (Anzeigen, vergangene Einladungen) laufen weiter wie bisher.
+

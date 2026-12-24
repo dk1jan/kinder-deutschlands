@@ -1,6 +1,7 @@
 // Familienradar (M05): private Abonnements nach Region, Thema, Alter. Mehrere Profile, pausierbar.
 // Übersicht im Portal jederzeit; Zusammenfassung per E-Mail/Push nur, wenn ausdrücklich gewählt – ohne Dubletten,
 // mit Quellen, Datum, Fristen und Links. Push und Betreff verraten keine Themen.
+import { featuresFor } from '../features';
 import type { Sql } from '../db';
 import { PostError, notify } from '../community/posts';
 import { mailConfigured, sendMail } from '../mailer';
@@ -101,6 +102,8 @@ export interface RadarItem {
 
 /** Auswahl eines Profils. „isNew“: noch in keiner Zusammenfassung dieses Profils (gleiche Fassung). */
 export async function select(sql: Sql, userId: string, p: Profile, opts: { days?: number } = {}): Promise<RadarItem[]> {
+	// Nur Bereiche, die für diese Person freigeschaltet sind (D-098)
+	const on = await featuresFor(sql, userId);
 	const from = new Date();
 	const to = new Date(from.getTime() + (opts.days ?? 14) * 86_400_000);
 	const regions: (string | null)[] = p.regions.length ? p.regions : [null];
@@ -109,7 +112,7 @@ export async function select(sql: Sql, userId: string, p: Profile, opts: { days?
 	const seenEvent = new Set<string>();
 	// Gefolgte Einrichtungen: deren Neues kommt unabhängig von Region und Themen dazu
 	const followed = (await sql`select org_id from org_followers f join organizations o on o.id = f.org_id and o.status = 'verifiziert' where f.user_id = ${userId} limit 30`).map((r) => r.org_id as string);
-	if (p.include.includes('veranstaltungen')) {
+	if (p.include.includes('veranstaltungen') && on.includes('veranstaltungen')) {
 		const evs: EventItem[] = [];
 		for (const r of regions) evs.push(...(await listOccurrences(sql, { id: userId }, { from, to, region: r, topics: p.topics, ages: p.ageGroups, limit: 120 })));
 		for (const orgId of followed) evs.push(...(await listOccurrences(sql, { id: userId }, { from, to, orgId, ages: p.ageGroups, limit: 20 })));
@@ -131,7 +134,7 @@ export async function select(sql: Sql, userId: string, p: Profile, opts: { days?
 			});
 		}
 	}
-	if (p.include.includes('angebote')) {
+	if (p.include.includes('angebote') && on.includes('angebote')) {
 		const seen = new Set<string>();
 		const lists = [...regions.map((r) => ({ region: r })), ...followed.map((orgId) => ({ orgId }))];
 		for (const l of lists)
@@ -152,7 +155,7 @@ export async function select(sql: Sql, userId: string, p: Profile, opts: { days?
 				});
 			}
 	}
-	if (p.include.includes('hinweise')) {
+	if (p.include.includes('hinweise') && on.includes('hinweise')) {
 		const seen = new Set<string>();
 		const lists = [...regions.map((r) => ({ region: r, topics: p.topics })), ...(followed.length ? [{ orgIds: followed }] : [])];
 		for (const l of lists)
@@ -219,6 +222,7 @@ export async function sendDigests(sql: Sql, now = new Date()): Promise<number> {
 	for (const r of rows) {
 		const p = rowToProfile(r);
 		if (!isDue(p, now)) continue;
+		if (!(await featuresFor(sql, r.user_id)).includes('radar')) continue; // Familienradar ausgeschaltet (D-098)
 		const items = (await select(sql, r.user_id, p, { days: p.frequency === 'taeglich' ? 3 : 14 })).filter((i) => i.isNew).slice(0, 60);
 		await sql`update radar_profiles set last_sent_at = ${now} where id = ${p.id}`;
 		if (!items.length) continue;

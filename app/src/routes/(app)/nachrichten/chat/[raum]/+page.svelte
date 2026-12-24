@@ -76,7 +76,7 @@
 
 	onMount(() => {
 		void startChat();
-		canCall = callsSupported() && groupCallsSupported();
+		canCall = data.features.includes('anrufe') && callsSupported() && groupCallsSupported();
 		const t = setInterval(() => (now = Date.now()), 30_000);
 		return () => clearInterval(t);
 	});
@@ -656,6 +656,7 @@
 		z-index: 1000;
 		background: var(--surface);
 		display: grid;
+		grid-template-columns: minmax(0, 1fr); /* sonst wächst die Karte über den Bildschirm hinaus */
 		grid-template-rows: auto minmax(0, 1fr) auto;
 		outline: none;
 	}

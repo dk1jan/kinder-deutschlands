@@ -4,7 +4,7 @@
 	import ModuleArt from '$lib/components/art/ModuleArt.svelte';
 	import Notice from '$lib/components/Notice.svelte';
 	import AreaTiles from '$lib/components/AreaTiles.svelte';
-	import { GROUPS } from '$lib/areas';
+	import { GROUPS, visibleAreas } from '$lib/areas';
 	let { data } = $props();
 
 	// Datenübersicht (F-029): was schon drin ist – echte Zählung, Gruppen wie auf der Karte
@@ -20,6 +20,8 @@
 			{ n: c('bibliothek') + c('familienzentrum'), l: 'Bibliotheken und Familienzentren' }
 		].filter((f) => f.n > 0)
 	);
+	const few = $derived(visibleAreas(data.features).length <= 6);
+	const has = (k: string) => data.features.includes(k);
 	const total = $derived(Object.values(data.counts as Record<string, number>).reduce((a, b) => a + (b ?? 0), 0));
 	const fmtN = (n: number) => n.toLocaleString('de-DE');
 
@@ -67,9 +69,9 @@
 		},
 		{
 			art: 'nachrichten',
-			title: 'Schreiben und anrufen',
-			text: 'Nachrichten, Gruppen-Chats und Anrufe über die Familien-ID, Ende-zu-Ende-verschlüsselt.',
-			stage: 'Chat und Anrufe verschlüsselt',
+			title: has('anrufe') ? 'Schreiben und anrufen' : 'Schreiben',
+			text: `Nachrichten${has('anrufe') ? ', Gruppen-Chats und Anrufe' : ' und Gruppen-Chats'} über die Familien-ID, Ende-zu-Ende-verschlüsselt.`,
+			stage: has('anrufe') ? 'Chat und Anrufe verschlüsselt' : 'Chat verschlüsselt',
 			theme: 'paper',
 			href: '/nachrichten'
 		}
@@ -151,21 +153,21 @@
 <section class="container tilesec" aria-labelledby="bereiche">
 	<h2 id="bereiche">Was es hier alles gibt.</h2>
 	<p class="lead">Alle Bereiche findest du auch im Menü.{data.user ? '' : ' Manche sind nur für Mitglieder.'}</p>
-	{#each GROUPS as g (g.id)}
+	{#if few}<AreaTiles member={!!data.user} />{:else}{#each GROUPS as g (g.id)}
 		<h3 class="grp-t">{g.label}</h3>
 		<AreaTiles group={g.id} member={!!data.user} />
-	{/each}
+	{/each}{/if}
 </section>
 
 <section class="modules" aria-labelledby="mod-titel">
 	<div class="container">
 		<div class="mod-head">
 			<h2 id="mod-titel">Alles für den Familienalltag.</h2>
-			<p class="lead">Vom Spielplatz um die Ecke bis zur Kinderwagenrunde, vom Marktplatz bis zum verschlüsselten Chat – in ganz Deutschland.</p>
+			<p class="lead">Vom Spielplatz um die Ecke über die Kinderwagenrunde bis zum verschlüsselten Chat, in ganz Deutschland.</p>
 		</div>
 	</div>
 	<ul class="cards" role="list">
-		{#each modules as m}
+		{#each modules.filter((m) => (m.art !== 'radar' || has('veranstaltungen')) && (m.art !== 'markt' || has('marktplatz'))) as m}
 			<li class="postcard {m.theme}" class:live={!!m.href}>
 				<ModuleArt name={m.art} />
 				<h3>{#if m.href}<a href={m.href}>{m.title}</a>{:else}{m.title}{/if}</h3>

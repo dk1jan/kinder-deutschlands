@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, GROUPS, areaHref, areasOf, groupOf, inArea } from '../src/lib/areas';
+import { AREAS, GROUPS, areaHref, areasOf, groupOf, inArea, visibleAreas } from '../src/lib/areas';
+import { FEATURES } from '../src/lib/features';
+
+const ALL = FEATURES.map((f) => f.key);
 
 // F-016: Menü mit Gruppen Entdecken · Community · Wissen
 describe('Bereiche und Menügruppen', () => {
@@ -7,7 +10,7 @@ describe('Bereiche und Menügruppen', () => {
 		const ids = GROUPS.map((g) => g.id);
 		expect(ids).toEqual(['entdecken', 'community', 'wissen']);
 		for (const a of AREAS) expect(ids).toContain(a.group);
-		expect(GROUPS.flatMap((g) => areasOf(g.id)).length).toBe(AREAS.length);
+		expect(GROUPS.flatMap((g) => areasOf(g.id, ALL)).length).toBe(AREAS.length);
 		expect(new Set(AREAS.map((a) => a.href)).size).toBe(AREAS.length);
 	});
 
@@ -39,5 +42,12 @@ describe('Bereiche und Menügruppen', () => {
 		expect(areaHref(markt, true)).toBe('/marktplatz');
 		const routen = AREAS.find((a) => a.href === '/routen')!;
 		expect(areaHref(routen, false)).toBe('/routen');
+	});
+
+	it('zeigt nur freigeschaltete Bereiche, Release 1 immer (D-098)', () => {
+		expect(visibleAreas([]).map((a) => a.href)).toEqual(['/veranstaltungen/heute', '/nachrichten/treffen/neu', '/warnungen', '/kompass']);
+		expect(visibleAreas(['marktplatz']).some((a) => a.href === '/marktplatz')).toBe(true);
+		expect(visibleAreas(['marktplatz']).some((a) => a.href === '/hilfe')).toBe(false);
+		expect(visibleAreas(ALL).length).toBe(AREAS.length);
 	});
 });

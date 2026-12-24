@@ -70,7 +70,7 @@
 		<p class="empty">Für diese Lebenslage hat die Redaktion noch keine geprüften Schritte eingetragen.</p>
 	{/if}
 
-	<section class="card">
+	{#if data.features.includes('einrichtungen')}<section class="card">
 		<h2>Beratung in deiner Gegend</h2>
 		<form method="GET" class="reg"><RegionPicker id="region" name="region" code={data.region?.code ?? ''} label={data.region?.name ?? ''} /><button class="btn small">Anzeigen</button></form>
 		{#if s.orgs.length}
@@ -78,7 +78,7 @@
 		{:else}
 			<p class="muted small">{data.region ? 'Hier ist noch keine passende verifizierte Einrichtung eingetragen.' : 'Wähle deine Gegend, um verifizierte Einrichtungen zu sehen.'} <a href="/einrichtungen">Alle Einrichtungen</a></p>
 		{/if}
-	</section>
+	</section>{/if}
 
 	{#if s.knowledge.length}
 		<section class="card">
@@ -94,7 +94,7 @@
 				<ul class="links">{#each s.groups as g}<li><a href="/community/g/{g.slug}">{g.name}</a> <small>{g.kind === 'geschuetzt' ? 'geschützte Gruppe' : g.kind === 'beitritt' ? 'Beitritt auf Anfrage' : 'offene Gruppe'}</small></li>{/each}</ul>
 			{/if}
 			{#if s.topicKey}<p><a href="/community?thema={s.topicKey}">Fragen und Beiträge zum Thema in der Community</a></p>{/if}
-			<p><a href="/hilfe">Familien helfen Familien</a> – Erfahrung teilen oder um Hilfe bitten.</p>
+			{#if data.features.includes('hilfe')}<p><a href="/hilfe">Familien helfen Familien</a> – Erfahrung teilen oder um Hilfe bitten.</p>{/if}
 		{:else}
 			<p class="muted small">Gruppen und Community sind für Mitglieder. <a href="/anmelden?weiter=/kompass/{s.key}">Anmelden</a></p>
 		{/if}

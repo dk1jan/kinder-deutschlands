@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 25.10.2026 · NINA-Warnungen wieder entfernt, klickbare Warnkarte nur mit Wetterwarnungen (D-093)
+Stand: 24.12.2026 · Release 1 klein: Schalter je Funktion (D-098). „getestet“ heißt technisch fertig; ob ein Bereich sichtbar ist, steht in Verwaltung → Funktionen
 
 Statuswerte: **vorgesehen** · **umgesetzt** (Code da, noch nicht vollständig geprüft) · **getestet** (automatische Tests bestanden) · **extern blockiert**
 
@@ -50,6 +50,7 @@ Statuswerte: **vorgesehen** · **umgesetzt** (Code da, noch nicht vollständig g
 | Auftritt ganz Deutschland (D-084) | getestet | Rauchtest: Startseite ohne Testbetrieb/Bremen-Start, Zahlenbox ohne Quellenzeile, Warn-Abschnitt; Bildschirmfotos angesehen |
 | Datenschutzerklärung, Impressum | umgesetzt | Pflegbar in Verwaltung → Rechtstexte, Entwurf aus den Systemfunktionen, öffentlich „Entwurf“ bis zur Bestätigung (D-067). Getestet; **rechtliche Prüfung und Betreiberangaben: Jan** |
 | Feedback aus der Fußzeile (D-089, F-052) | getestet | Fehler/Korrektur/allgemein, nur angemeldet, 10/Tag, Seite ohne Suchparameter, Verwaltung → Feedback mit Status + Antwort + Mitteilung, im Export, mit Konto gelöscht (DB-Tests, Rauchtest, axe). Echte Nutzung durch Testerinnen: offen |
+| Schalter je Funktion (D-098), kurzes Menü, Kartenstart | getestet | Unit-/DB-Tests, Rauchtest (Startstellung, Sperre von Seiten, Formularen und Schnittstellen), Browsertest `funktionen-check.py`. Startstellung: 10 × nur Team, Live unterwegs und Partnerlinks aus |
 
 ## Module
 
@@ -85,6 +86,7 @@ Statuswerte: **vorgesehen** · **umgesetzt** (Code da, noch nicht vollständig g
 
 ## Offene Punkte
 
+00. **Schritt 2 (F-067 bis F-071):** Chat auf neuem Gerät, Sicherheitsupdates, Mailabsender, Nutzungsregeln und Datenschutztext, Sicherung außerhalb des Servers. Erst Vorschau, dann „go“ von Jan. Danach Bereiche einzeln testen und unter Verwaltung → Funktionen einschalten.
 0. **Jan (D-093, D-097):** NINA ist wieder entfernt. BBK hat am 26.10. geantwortet: keine Vereinbarung, aber RSS-Feed und NINA-Empfehlung (Text) sind zulässig – Einbindung als F-061 vorgemerkt, wartet auf dein „go". Nach dem Ausrollen prüfen: `/warnungen` ohne NINA/Bevölkerungsschutz und mit Karte, `/warnungen` zeigt einen Stand, Grundkarte ganz Deutschland lädt (Verwaltung → Daten → Kartenhintergrund), Anzahl Unterkünfte/Elterncafés auf der Startseite.
 1. **Jan:** Mailserver in Verwaltung → Einstellungen eintragen, dann Test-E-Mail. Bis dahin ist die Registrierung geschlossen – für den bundesweiten Start Pflicht.
 2. Nach dem Ausrollen: Verwaltung → Übersicht → „Chat-Server“ muss „In Ordnung“ zeigen. Dann mit zwei Konten testen: Kontakt verbinden → „Nachricht“ → Wiederherstellungsschlüssel aufbewahren.

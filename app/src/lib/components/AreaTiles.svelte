@@ -1,9 +1,10 @@
 <script lang="ts">
 	// Kacheln der Bereiche einer Gruppe (F-001, F-016): Übersicht „Was es hier alles gibt“ auf der Startseite und Seite „Mehr“.
 	import Icon from '$lib/components/Icon.svelte';
-	import { AREAS, areaHref, type GroupId } from '$lib/areas';
+	import { page } from '$app/state';
+	import { areasOf, visibleAreas, areaHref, type GroupId } from '$lib/areas';
 	let { member = false, compact = false, group }: { member?: boolean; compact?: boolean; group?: GroupId } = $props();
-	const list = $derived(group ? AREAS.filter((a) => a.group === group) : AREAS);
+	const list = $derived(group ? areasOf(group, page.data.features) : visibleAreas(page.data.features));
 </script>
 
 <ul class="tiles" class:compact role="list">

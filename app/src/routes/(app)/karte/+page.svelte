@@ -4,6 +4,7 @@
 	import NavChooser from '$lib/components/NavChooser.svelte';
 	import FamilyMap, { type MapFeature, type MapView, type ExtraPoint } from '$lib/components/FamilyMap.svelte';
 	import { LAYER_STYLE } from '$lib/map/markers';
+	import { layerFeature } from '$lib/features';
 	import { KINDS, KIND_FILTERS, FILTER_FEATURES, FEATURES, DRINNEN_KEYS, distanceM, distanceText, type Kind } from '$lib/places';
 
 	let { data } = $props();
@@ -87,6 +88,12 @@
 		{ key: 'hilfe', label: 'Hilfe', members: true },
 		{ key: 'live', label: 'Live unterwegs (andere anzeigen)', members: true }
 	];
+	const CHIPS = $derived(LAYER_CHIPS.filter((c) => data.features.includes(layerFeature(c.key))));
+	const liveOn = $derived(data.loggedIn && data.features.includes('live'));
+	// Kartenstart: erst fragen, wo es losgehen soll
+	let startOpen = $state(true);
+	let searchEl = $state<HTMLInputElement>();
+	const startAsk = $derived(startOpen && !selected && data.zoom < 7 && ovTotal !== null);
 	interface XPoint extends ExtraPoint { sub: string; href: string }
 	interface XLine { id: string; title: string; sub: string; href: string; coords: [number, number][] }
 	let layers = $state<LayerKey[]>([]);
@@ -109,7 +116,7 @@
 			}
 		}
 		// Ohne eigene Auswahl: Einrichtungen sind an (F-034) – wer alle Ebenen ausschaltet, behält das
-		const ok = (v ?? 'einrichtungen').split(',').filter((k): k is LayerKey => LAYER_CHIPS.some((c) => c.key === k && (!c.members || data.loggedIn)));
+		const ok = (v ?? 'einrichtungen').split(',').filter((k): k is LayerKey => CHIPS.some((c) => c.key === k && (!c.members || data.loggedIn)));
 		if (ok.length) layers = ok;
 	});
 	function toggleLayer(k: LayerKey) {
@@ -225,7 +232,7 @@
 		loadLayers(true);
 	}
 	$effect(() => {
-		if (!data.loggedIn) return;
+		if (!liveOn) return;
 		// Beim Öffnen: läuft schon eine Freigabe (z. B. zweiter Tab)? Dann Positionsverfolgung hier fortsetzen.
 		fetch('/api/live').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.active) { applyShare(d); watch(); } }).catch(() => {});
 		const t = setInterval(() => {
@@ -358,7 +365,7 @@
 			<label class="field-search">
 				<Icon name="suche" size={20} />
 				<span class="sr">Ort oder Stadtteil suchen</span>
-				<input type="search" bind:value={q} oninput={onSearch} placeholder="Spielplatz, Stadtteil, Ort …" autocomplete="off" enterkeyhint="search" />
+				<input type="search" bind:this={searchEl} bind:value={q} oninput={onSearch} placeholder="Spielplatz, Stadtteil, Ort …" autocomplete="off" enterkeyhint="search" />
 			</label>
 			{#if results && (results.places.length || results.regions.length)}
 				<ul class="results" role="listbox" aria-label="Suchergebnisse">
@@ -475,7 +482,17 @@
 		{#if basemap === 'luftbild' && noAerial && !data.aerial.bremen}
 			<p class="banner"><Icon name="hinweis" size={18} />Für diese Gegend gibt es kein frei nutzbares Luftbild – hier siehst du die Karte.</p>
 		{/if}
-		<div class="fabs">
+		{#if startAsk}
+			<section class="ask" aria-labelledby="ask-t">
+				<button type="button" class="close" onclick={() => (startOpen = false)} aria-label="Schließen"><Icon name="schliessen" size={20} /></button>
+				<h2 id="ask-t">Wo soll es losgehen?</h2>
+				<div class="row">
+					<button type="button" class="btn" onclick={locate} disabled={locating}><Icon name="standort" size={18} />{locating ? 'Suche …' : 'In meiner Nähe'}</button>
+					<button type="button" class="btn secondary" onclick={() => (searchEl?.focus(), (startOpen = false))}>Ort eingeben</button>
+				</div>
+			</section>
+		{/if}
+		<div class="fabs" class:up={startAsk}>
 			<button type="button" class="fab" onclick={() => ((layerOpen = !layerOpen), (liveOpen = false))} aria-expanded={layerOpen} aria-controls="ebenen">
 				<Icon name="ebenen" /><span class="fab-t">Ebenen{layers.length ? ` · ${layers.length}` : ''}</span>
 			</button>
@@ -484,7 +501,7 @@
 				<Icon name={listOpen ? 'karte' : 'liste'} /><span>{listOpen ? 'Karte' : 'Liste'}</span>
 			</button>
 		</div>
-		{#if data.loggedIn && !layerOpen && !liveOpen}
+		{#if liveOn && !layerOpen && !liveOpen}
 			<button type="button" class="livefab" class:on={!!shareUntil} onclick={() => ((liveOpen = true), (layerOpen = false))} aria-expanded={liveOpen} aria-controls="live" aria-label={shareUntil ? `Live, noch ${shareLeft} Minuten – Einstellungen` : 'Live-Standort teilen'}>
 				<span class="ldot2"></span><span class="fab-t">{shareUntil ? `Live · ${shareLeft} Min.` : 'Live'}</span>
 			</button>
@@ -524,9 +541,9 @@
 					<button type="button" aria-pressed={basemap === 'karte'} onclick={() => basemap !== 'karte' && toggleBasemap()}>Karte</button>
 					<button type="button" aria-pressed={basemap === 'luftbild'} onclick={() => basemap !== 'luftbild' && toggleBasemap()}>Luftbild</button>
 				</div>
-				<h2>Zusätzlich zeigen</h2>
+				{#if CHIPS.length}<h2>Zusätzlich zeigen</h2>{/if}
 				<ul>
-					{#each LAYER_CHIPS as c}
+					{#each CHIPS as c}
 						<li>
 							{#if !c.members || data.loggedIn}
 								<label><input type="checkbox" checked={layers.includes(c.key)} onchange={() => toggleLayer(c.key)} /><span class="ldot" style:background={LAYER_STYLE[c.key].color}></span>{c.label}</label>
@@ -536,7 +553,7 @@
 						</li>
 					{/each}
 				</ul>
-				<p class="hint">Marktplatz und Hilfe zeigen nur die Anzahl je Gegend – nie, wo jemand wohnt.</p>
+				{#if data.features.includes('marktplatz') || data.features.includes('hilfe')}<p class="hint">Marktplatz und Hilfe zeigen nur die Anzahl je Gegend – nie, wo jemand wohnt.</p>{/if}
 
 			</section>
 		{/if}
@@ -587,6 +604,12 @@
 		grid-template-rows: minmax(0, 1fr);
 		overflow: hidden;
 	}
+	.ask { position: absolute; z-index: 6; left: var(--sp-3); right: var(--sp-3); bottom: var(--sp-3); max-width: 26rem; margin: 0 auto; background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow); padding: var(--sp-4); }
+	.ask h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-l); }
+	.ask .row { display: flex; gap: var(--sp-2); }
+	.ask .btn { flex: 1; padding-inline: var(--sp-3); font-size: var(--fs-s); white-space: nowrap; }
+	.ask .close { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--ink); }
+	.fabs.up { display: none; }
 	.mapbox {
 		position: relative;
 		grid-area: 1 / 1;
@@ -1139,7 +1162,13 @@
 			height: calc(100dvh - var(--header-h));
 			grid-template-columns: 400px minmax(0, 1fr);
 		}
-		.mapbox {
+		.ask { position: absolute; z-index: 6; left: var(--sp-3); right: var(--sp-3); bottom: var(--sp-3); max-width: 26rem; margin: 0 auto; background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow); padding: var(--sp-4); }
+	.ask h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-l); }
+	.ask .row { display: flex; gap: var(--sp-2); }
+	.ask .btn { flex: 1; padding-inline: var(--sp-3); font-size: var(--fs-s); white-space: nowrap; }
+	.ask .close { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--ink); }
+	.fabs.up { display: none; }
+	.mapbox {
 			grid-area: 1 / 2;
 		}
 		.panel {

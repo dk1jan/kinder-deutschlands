@@ -147,7 +147,7 @@
 	const MIN_ZOOM_DATA = 8;
 	let overviewKey = '';
 	let ovCtrl: AbortController | null = null;
-	const gridCell = (z: number) => (z < 5.5 ? 0.6 : z < 6.5 ? 0.3 : z < 7.5 ? 0.15 : 0.08);
+	const gridCell = (z: number) => (z < 5.5 ? 2 : z < 6.5 ? 1.2 : z < 7.5 ? 0.6 : 0.3);
 
 	function overlay() {
 		if (!map) return;
@@ -176,7 +176,7 @@
 				paint: {
 					'circle-color': dark ? '#ffc53d' : '#0f2238',
 					'circle-opacity': 0.9,
-					'circle-radius': ['interpolate', ['linear'], ['get', 'n'], 1, 11, 50, 15, 500, 21, 5000, 28, 50000, 34],
+					'circle-radius': ['interpolate', ['linear'], ['get', 'n'], 1, 12, 100, 16, 1000, 21, 5000, 27, 20000, 33],
 					'circle-stroke-width': 2.5,
 					'circle-stroke-color': dark ? '#0a1626' : '#ffc53d'
 				}
@@ -186,7 +186,7 @@
 				type: 'symbol',
 				source: 'uebersicht',
 				maxzoom: MIN_ZOOM_DATA,
-				layout: { 'text-field': ['get', 'l'], 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-allow-overlap': true },
+				layout: { 'text-field': ['get', 'l'], 'text-font': ['Noto Sans Medium'], 'text-size': 13, 'text-allow-overlap': true },
 				paint: { 'text-color': dark ? '#0f2238' : '#ffffff' }
 			});
 			map.addLayer({

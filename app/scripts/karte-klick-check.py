@@ -4,7 +4,7 @@ Läuft NACH dem Rauchtest (nutzt dessen Datenbank mit „Smoke-Jugendfarm“ bei
     TEST_DATABASE_URL=postgres://… python3 scripts/karte-klick-check.py [Ordner/Präfix für Bildschirmfotos]"""
 import os, sys, subprocess, time, urllib.request
 from playwright.sync_api import sync_playwright
-APP='/home/claude/kinder-deutschlands/app'; DB=os.environ['TEST_DATABASE_URL']; BASE='http://127.0.0.1:3999'
+APP=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); DB=os.environ['TEST_DATABASE_URL']; BASE='http://127.0.0.1:3999'
 env=dict(os.environ, DATABASE_URL=DB, APP_URL=BASE, ORIGIN=BASE, APP_SECRET='smoke-test-secret-'.ljust(48,'x'), PORT='3999', SCHEDULER='off', BACKUP_DIR='/tmp/kd-smoke-backups', TILES_DIR='/tmp/kd-smoke-tiles', NO_PROXY='127.0.0.1', no_proxy='127.0.0.1')
 srv=subprocess.Popen(['node','build'],cwd=APP,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT)
 try:
