@@ -25,6 +25,8 @@ export const call = $state({
 let current: MatrixCall | null = null;
 /** Läuft ein Gruppenanruf? (gesetzt von groupcall.svelte.ts) – dann sind 1:1-Anrufe besetzt. */
 export const busy = { group: false };
+/** Sind Anrufe für diese Person freigeschaltet (D-098)? Gesetzt vom Seitenrahmen. */
+export const callFeature = { on: false };
 let clearTimer: ReturnType<typeof setTimeout> | null = null;
 let ringtone: { stop: () => void } | null = null;
 
@@ -133,7 +135,7 @@ export function initCalls(c: MatrixClient, sdk: Sdk) {
 	c.on('Call.incoming' as never, ((mc: MatrixCall) => {
 		// Nur im Direktchat – Gruppenanrufe laufen über den Medienserver (groupcall.svelte.ts). Besetzt, wenn schon ein Anruf läuft.
 		const room = c.getRoom(mc.roomId);
-		if (current || busy.group || !room || room.getJoinedMemberCount() !== 2) {
+		if (!callFeature.on || current || busy.group || !room || room.getJoinedMemberCount() !== 2) {
 			mc.reject();
 			return;
 		}
@@ -143,6 +145,7 @@ export function initCalls(c: MatrixClient, sdk: Sdk) {
 }
 
 export async function startCall(c: MatrixClient, sdk: Sdk, roomId: string, video: boolean) {
+	if (!callFeature.on) throw new Error('Anrufe sind noch nicht freigeschaltet.');
 	if (current || busy.group) throw new Error('Es läuft schon ein Anruf.');
 	if (!callsSupported()) throw new Error('Dieser Browser unterstützt keine Anrufe.');
 	const room = c.getRoom(roomId);

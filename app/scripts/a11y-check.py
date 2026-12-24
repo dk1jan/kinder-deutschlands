@@ -23,7 +23,7 @@ env = dict(os.environ, DATABASE_URL=DB, APP_URL=BASE, ORIGIN=BASE, APP_SECRET='s
 
 PUBLIC = ['/', '/+MENU', '/mehr', '/karte', '/karte?lon=8.85&lat=53.03&z=11', '/anmelden', '/registrieren', '/kompass', '/kompass/geburt', '/routen', '/hinweise', '/impressum', '/datenschutz', '/partnerlinks', '/veranstaltungen', '/warnungen?region=04011', '/warnungen/smoke.dwd.1']
 MEMBER = ['/', '/+MENU', '/mehr', '/community/neu', '/profil/familie', '/profil/sicherheit', '/nachrichten/sicherheit', '/community', '/nachrichten', '/profil', '/profil/bearbeiten', '/marktplatz', '/hilfe', '/hinweise/neu', '/routen/neu', '/einladungen', '/radar', '/veranstaltungen', '/einrichtungen', '/ORT', '/warnungen', '/community?bereich=team', '/feedback']
-ADMIN = ['/admin', '/admin/statistik', '/admin/rechtstexte', '/admin/hinweise', '/admin/moderation', '/admin/nutzer', '/admin/rechte', '/admin/gruppen', '/admin/freigaben', '/admin/protokoll', '/admin/routen', '/admin/affiliate', '/admin/daten', '/admin/rundnachrichten', '/admin/feedback']
+ADMIN = ['/admin', '/admin/statistik', '/admin/rechtstexte', '/admin/hinweise', '/admin/moderation', '/admin/nutzer', '/admin/rechte', '/admin/gruppen', '/admin/freigaben', '/admin/protokoll', '/admin/routen', '/admin/affiliate', '/admin/daten', '/admin/rundnachrichten', '/admin/feedback', '/admin/funktionen']
 
 def wait_http(url, n=150):
     for _ in range(n):

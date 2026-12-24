@@ -1,12 +1,14 @@
 <script lang="ts">
 	// Liste der Bereiche einer Gruppe im Menü (Desktop-Aufklapper und Handy-Menü, F-016).
 	import Icon from '$lib/components/Icon.svelte';
-	import { areaHref, areasOf, type GroupId } from '$lib/areas';
-	let { group, member = false, current = '', onpick }: { group: GroupId; member?: boolean; current?: string; onpick?: () => void } = $props();
+	import { areaHref, areasOf, visibleAreas, type GroupId } from '$lib/areas';
+	import { page } from '$app/state';
+	const on = $derived((page.data.features ?? []) as string[]);
+	let { group, member = false, current = '', onpick }: { group?: GroupId; member?: boolean; current?: string; onpick?: () => void } = $props();
 </script>
 
 <ul class="links" role="list">
-	{#each areasOf(group) as a (a.href)}
+	{#each group ? areasOf(group, on) : visibleAreas(on) as a (a.href)}
 		<li>
 			<a href={areaHref(a, member)} aria-current={current === a.href ? 'page' : undefined} onclick={() => onpick?.()}>
 				<span class="ic" style:background={a.color} style:color={a.ink}><Icon name={a.icon} size={20} /></span>

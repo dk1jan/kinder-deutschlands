@@ -8,9 +8,15 @@
 	import GroupCallOverlay from '$lib/components/chat/GroupCallOverlay.svelte';
 	import { onMount } from 'svelte';
 	import { unreadChats } from '$lib/chat/client.svelte';
-	import { GROUPS, groupOf, type GroupId } from '$lib/areas';
+	import { callFeature } from '$lib/chat/calls.svelte';
+	import { GROUPS, groupOf, visibleAreas, type GroupId } from '$lib/areas';
 
 	let { children, data } = $props();
+
+	// Eingehende Anrufe nur annehmen, wenn Anrufe freigeschaltet sind (D-098)
+	$effect(() => {
+		callFeature.on = data.features.includes('anrufe');
+	});
 
 	// Chat (und damit eingehende Anrufe) im Hintergrund starten – nur, wenn er auf diesem Gerät schon eingerichtet ist
 	onMount(() => {
@@ -41,6 +47,9 @@
 		{ href: '/nachrichten', label: 'Nachrichten', icon: 'nachrichten' }
 	];
 	const member = $derived(!!data.user);
+	// Wenige Bereiche: ein einfaches Menü ohne Gruppen
+	const few = $derived(visibleAreas(data.features).length <= 6);
+	const partner = $derived(data.features.includes('partnerlinks'));
 	const chats = $derived(unreadChats());
 	const bellCount = $derived((data.unread ?? 0) + chats);
 	const bellLabel = $derived(
@@ -179,7 +188,7 @@
 			{/if}
 			{#if data.user}
 				<a class="bell" href="/profil/mitteilungen" aria-label={bellLabel}>
-					<Icon name="hinweis" size={22} />{#if bellCount}<span class="dot">{bellCount > 9 ? '9+' : bellCount}</span>{/if}
+					<Icon name="glocke" size={22} />{#if bellCount}<span class="dot">{bellCount > 9 ? '9+' : bellCount}</span>{/if}
 				</a>
 				<a class="btn small secondary" href="/profil">Mein Konto</a>
 			{:else}
@@ -198,7 +207,7 @@
 			<nav aria-label="Rechtliches">
 				<a href="/impressum">Impressum</a>
 				<a href="/datenschutz">Datenschutz</a>
-				<a href="/partnerlinks">Partnerlinks</a>
+				{#if partner}<a href="/partnerlinks">Partnerlinks</a>{/if}
 				<a href="/karte/quellen">Datenquellen</a>
 				<a href="/feedback?seite={encodeURIComponent(page.url.pathname)}" data-sveltekit-noscroll>Feedback</a>
 			</nav>
@@ -234,12 +243,14 @@
 			<h2 id="sheet-t">Menü</h2>
 			<button class="x" type="button" onclick={closeSheet} aria-label="Menü schließen"><Icon name="schliessen" /></button>
 		</div>
-		{#each GROUPS as g (g.id)}
+		{#if few}
+			<section aria-label="Bereiche"><AreaLinks {member} current={path} onpick={closeSheet} /></section>
+		{:else}{#each GROUPS as g (g.id)}
 			<section aria-labelledby="sh-{g.id}">
 				<h3 id="sh-{g.id}">{#if g.id === 'wissen'}{g.label}{:else}<a href={g.href}>{g.label}</a>{/if}</h3>
 				<AreaLinks group={g.id} {member} current={path} onpick={closeSheet} />
 			</section>
-		{/each}
+		{/each}{/if}
 		<section aria-labelledby="sh-konto">
 			<h3 id="sh-konto">Konto und Infos</h3>
 			<ul class="plain" role="list">
@@ -247,7 +258,7 @@
 				{#if data.canAdmin}<li><a href="/admin">Verwaltung</a></li>{/if}
 				<li><a href="/impressum">Impressum</a></li>
 				<li><a href="/datenschutz">Datenschutz</a></li>
-				<li><a href="/partnerlinks">Partnerlinks</a></li>
+				{#if partner}<li><a href="/partnerlinks">Partnerlinks</a></li>{/if}
 				<li><a href="/karte/quellen">Datenquellen</a></li>
 			</ul>
 		</section>

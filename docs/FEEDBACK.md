@@ -20,6 +20,11 @@ Regeln
 | F-057 | Idee | Startseite/Profil, Termine, Karte, Familienradar | **Teil 1 erledigt** (siehe Erledigt, D-095): Regen in den nächsten 2 Stunden bei Terminen und auf der Karte, Mitteilung vor Regenbeginn. **Noch offen (nicht gewählt):** Regenradar als Kartenebene, Tageskachel eigene Region („Heute Regen ab 15 Uhr → Drinnen-Tipps“), Vorhersage am Termin über Tage (DWD MOSMIX), Wochenend-Wetter im Familienradar, Hitze/UV/Pollen (Verfügbarkeit offen). Quellenprüfung für MOSMIX noch offen | P2 | Rest wartet auf Auftrag |
 | F-058 | Idee | Veranstaltungen (privat) | Teil C: „Kindergeburtstag planen“ als Vorlage für private Veranstaltung (Ort draußen + Ausweichort drinnen, Einladung an Kontakte, Wetter-Erinnerung 2 Tage vorher). **Keine gespeicherten Kindergeburtstage** – Versprechen „Keine Kinderprofile“ bleibt | P3 | Idee |
 | F-061 | Dazu | Warnungen (`/warnungen`, Startseite), M20 | BBK erlaubt (26.10., D-097) den **RSS-Feed** von warnung.bund.de und die **Empfehlung der Warn-App NINA als Text**. Vorschlag: Bevölkerungsschutz-Meldungen je Kreis aus dem RSS (serverseitig, Zwischenspeicher, Zeitstempel, Fehler-/Veraltet-Hinweis, Quelle, Disclaimer „keine amtliche Warnung“) + Textsatz „Warn-App NINA“ mit Link, **kein Logo**, **kein api31**. Vorher Feed-Aufbau und erlaubten Umfang prüfen. Bau erst nach „go“ | P2 | neu |
+| F-067 | Fehler | Chat auf neuem Gerät (M02) | Freischalten kann scheitern (`importCrossSigningKeys failed…`), bisher nur lokal unter Last gesehen, live auf 3 Geräten ok. Schritt 2 | P1 | neu |
+| F-068 | Ändern | Betrieb | Sicherheitsupdates der Pakete (npm audit: 9 Meldungen). Schritt 2 | P1 | neu |
+| F-069 | Ändern | E-Mail | Mailabsender prüfen. Schritt 2 | P2 | neu |
+| F-070 | Dazu | Rechtliches | Nutzungsregeln fehlen, Datenschutztext hat Lücken. Schritt 2, rechtliche Prüfung durch Jan | P1 | neu |
+| F-071 | Frage | Betrieb | Sicherung liegt nur auf demselben Server. Gibt es eine Sicherung außerhalb? Schritt 2 | P1 | neu |
 
 ## Details und offene Fragen
 
@@ -140,6 +145,11 @@ Abhängigkeit: Hintergrund-Ortung hängt an der Android-App (F-026, Entscheidung
 | F-015 | erledigt: Orte für ganz Deutschland (Entscheidung Jan), VG250 alle Länder | CHANGELOG 20.10. Sammel-Update |
 | F-009 | verworfen: Jan weiß nicht mehr, was gemeint war („kann ignoriert werden“) | – |
 | F-010 | Erledigt am 20.10. ohne Code: Jan hat einen Esri-Schlüssel (nur Berechtigung Grundkarten) angelegt, in Verwaltung → Einstellungen gespeichert und geprüft; Luftbild deckt Bremen ab. Offen als Notiz: Ablaufdatum des Schlüssels (max. 1 Jahr) vormerken. | – |
+| F-062 | erledigt: Zu viele Bereiche auf einmal: Schalter je Funktion, Menü, Startseite und Mein Konto nur mit offenen Bereichen | CHANGELOG 24.12. (D-098) |
+| F-063 | erledigt: Kartenstart am Handy unübersichtlich: wenige große Kreise, Frage „Wo soll es losgehen?“ | CHANGELOG 24.12. (D-098) |
+| F-064 | erledigt: Mitteilungen mit „i“ statt Glocke | CHANGELOG 24.12. (D-098) |
+| F-065 | erledigt: Text klebt am Knopf (Marktplatz, Hilfe, Hinweise) | CHANGELOG 24.12. (D-098) |
+| F-066 | erledigt: Live-Karte im Chat abgeschnitten | CHANGELOG 24.12. (D-098) |
 
 ## Ablauf Sammel-Update
 

@@ -1,5 +1,6 @@
 // Community-Beiträge (M03/M04/M07). Grundregel: nur angemeldete Mitglieder lesen; Gruppenbeiträge nur aktive Gruppenmitglieder
 // (bzw. zuständige Moderation). Jede Prüfung passiert hier auf dem Server.
+import { mayNotify } from '../features';
 import type { Sql } from '../db';
 import { userCan, regionPath } from '../roles';
 import { checkText, holdMessage, type Flag } from './automod';
@@ -113,6 +114,8 @@ async function autoCases(sql: Sql, type: 'post' | 'comment' | 'review', id: stri
 
 export async function notify(sql: Sql, userId: string | null, kind: string, text: string, link: string | null, opts: { pushKind?: 'community' | 'erinnerung' | 'radar' | 'markt' | 'wetter'; pushBody?: string; noPush?: boolean } = {}) {
 	if (!userId) return;
+	// Ausgeschaltete Funktionen verschicken nichts (D-098)
+	if (!(await mayNotify(sql, userId, kind, link))) return;
 	await sql`insert into notifications (user_id, kind, text, link) values (${userId}, ${kind}, ${text.slice(0, 300)}, ${link})`;
 	// Push (falls gewünscht) ohne Inhalt, Fehler beim Senden stören den eigentlichen Vorgang nicht
 	// (eigene Verbindung, da notify auch innerhalb von Transaktionen aufgerufen wird)

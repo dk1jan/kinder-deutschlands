@@ -2,12 +2,15 @@
 	// Rückfallseite des Menüs (ohne JavaScript) und Ziel von „Wissen“ (F-016).
 	import AreaTiles from '$lib/components/AreaTiles.svelte';
 	import { GROUPS } from '$lib/areas';
+	import Notice from '$lib/components/Notice.svelte';
+	import { page } from '$app/state';
 	let { data } = $props();
 </script>
 
 <svelte:head><title>Mehr – Kinder Deutschlands</title></svelte:head>
 <div class="container page">
 	<h1>Alle Bereiche</h1>
+	{#if page.url.searchParams.has('bald')}<Notice kind="info" title="Kommt später">Dieser Bereich ist noch nicht freigeschaltet.</Notice>{/if}
 	{#each GROUPS as g (g.id)}
 		<h2 id={g.id}>{#if g.id === 'wissen'}{g.label}{:else}<a href={g.href}>{g.label}</a>{/if}</h2>
 		<AreaTiles group={g.id} member={!!data.user} compact />
@@ -17,7 +20,7 @@
 		{#if data.user}<li><a href="/profil">Mein Konto</a></li><li><a href="/profil/mitteilungen">Mitteilungen</a></li>{:else}<li><a href="/anmelden">Anmelden</a></li>{/if}
 		<li><a href="/impressum">Impressum</a></li>
 		<li><a href="/datenschutz">Datenschutz</a></li>
-		<li><a href="/partnerlinks">Partnerlinks</a></li>
+		{#if data.features.includes('partnerlinks')}<li><a href="/partnerlinks">Partnerlinks</a></li>{/if}
 		<li><a href="/karte/quellen">Datenquellen</a></li>
 	</ul>
 </div>

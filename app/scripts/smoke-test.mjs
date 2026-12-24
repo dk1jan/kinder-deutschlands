@@ -299,6 +299,38 @@ try {
 		r = await req(p);
 		check(r.status === 200, `Adminseite ${p}`);
 	}
+	// ---------- Schalter je Funktion (D-098): erst Startstellung prüfen, dann für den weiteren Test alles einschalten ----------
+	{
+		const gast = client();
+		for (const p of ['/marktplatz', '/veranstaltungen', '/hinweise', '/routen', '/einrichtungen', '/angebote', '/hilfe', '/radar', '/einladungen', '/partnerlinks', '/e/abcdefghijklmnopqrstuvwx', '/%6Darktplatz', '/marktplatz/__data.json']) {
+			r = await gast.req(p);
+			const zu = p.endsWith('__data.json') ? r.body.includes('"redirect"') && r.body.includes('/mehr?bald=1') : r.status === 303 && r.location === '/mehr?bald=1';
+			check(zu, `Startstellung: ${p} für Gäste gesperrt (${r.status} ${r.location})`);
+		}
+		r = await gast.req('/marktplatz?/suchauftrag', { form: { q: 'x' } });
+		check(r.status === 303 && r.location === '/mehr?bald=1', 'Startstellung: Formular eines gesperrten Bereichs läuft nicht');
+		for (const [p, o] of [['/api/anruf?raum=x', {}], ['/api/live', {}], ['/api/live', { json: { lon: 8.8, lat: 53 } }], ['/api/veranstaltungen/chat', { json: {} }], ['/api/einladungen/chat', { json: {} }], ['/live/x', {}]]) {
+			r = await gast.req(p, o);
+			check(r.status === 404, `Startstellung: Schnittstelle ${p} gesperrt (${r.status})`);
+		}
+		r = await gast.req('/mehr?bald=1');
+		check(r.status === 200 && r.body.includes('Kommt später') && !r.body.includes('Marktplatz'), 'Hinweis „Kommt später“, Menü ohne gesperrte Bereiche');
+		for (const p of ['/', '/karte', '/veranstaltungen/heute', '/kompass', '/warnungen', '/community', '/nachrichten']) {
+			r = await gast.req(p);
+			check(r.status === 200, `Startstellung: ${p} offen`);
+		}
+		r = await gast.req('/admin/funktionen', { form: { marktplatz: 'an' } });
+		check(r.status !== 200, 'Schalter nur für die Verwaltung');
+		r = await req('/marktplatz');
+		check(r.status === 200, 'Startstellung: Team sieht „Nur Team“-Bereiche');
+		r = await req('/partnerlinks');
+		check(r.status === 303, 'Startstellung: „Aus“ gilt auch für das Team');
+		const alle = ['veranstaltungen', 'hinweise', 'radar', 'marktplatz', 'hilfe', 'einrichtungen', 'angebote', 'routen', 'einladungen', 'anrufe', 'live', 'partnerlinks'];
+		r = await req('/admin/funktionen', { form: Object.fromEntries(alle.map((k) => [k, 'an'])) });
+		check(r.status === 200 && r.body.includes('Gespeichert') && r.body.includes('12 von 12'), 'Verwaltung schaltet alle Bereiche ein');
+		r = await gast.req('/veranstaltungen');
+		check(r.status === 200, 'Eingeschaltete Bereiche sind sofort für alle da');
+	}
 	r = await req('/admin/protokoll');
 	check(r.body.includes('setup.completed') && r.body.includes('login.failed'), 'Protokoll enthält Einrichtung und Fehlversuch');
 

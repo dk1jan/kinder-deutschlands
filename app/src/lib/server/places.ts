@@ -74,7 +74,7 @@ export async function placesInBbox(sql: Sql, b: Bbox, filterKeys: string[], requ
 
 /** Rastergröße der Deutschland-Übersicht (Grad) je Zoomstufe. */
 export function gridCell(zoom: number): number {
-	return zoom < 5.5 ? 0.6 : zoom < 6.5 ? 0.3 : zoom < 7.5 ? 0.15 : 0.08;
+	return zoom < 5.5 ? 2 : zoom < 6.5 ? 1.2 : zoom < 7.5 ? 0.6 : 0.3;
 }
 
 // Übersicht ganz Deutschland (Jan 24.10.): weit herausgezoomt Kreise mit Anzahl statt Einzelpunkten – gleiche Filter wie

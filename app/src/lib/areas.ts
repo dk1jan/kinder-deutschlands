@@ -1,5 +1,7 @@
 // Bereiche der Plattform (F-001, F-016): eine Liste für das Menü (Desktop-Aufklapper, Handy-Menü),
 // die Seite „Mehr“ und die Übersicht „Was es hier alles gibt“ auf der Startseite.
+import { featureOf } from './features';
+
 export type GroupId = 'entdecken' | 'community' | 'wissen';
 
 export interface Area {
@@ -28,7 +30,7 @@ export const GROUPS: Group[] = [
 ];
 
 export const AREAS: Area[] = [
-	{ href: '/veranstaltungen/heute', label: 'Was machen wir heute?', text: 'Termine und Orte für heute', icon: 'uhr', color: '#ffc53d', ink: '#0f2238', group: 'entdecken' },
+	{ href: '/veranstaltungen/heute', label: 'Was machen wir heute?', text: 'Ideen und Orte für heute', icon: 'uhr', color: '#ffc53d', ink: '#0f2238', group: 'entdecken' },
 	{ href: '/veranstaltungen', label: 'Veranstaltungen', text: 'Liste, Kalender, Karte', icon: 'ausflug', color: '#d63d31', ink: '#ffffff', group: 'entdecken' },
 	{ href: '/routen', label: 'Kinderwagenrouten', text: 'Spazierwege mit Untergrund und Treppen', icon: 'route', color: '#1f7468', ink: '#ffffff', group: 'entdecken' },
 	{ href: '/angebote', label: 'Freie Plätze & Kurse', text: 'mit Stand und Gültigkeit', icon: 'liste', color: '#a9d4ec', ink: '#0f2238', group: 'entdecken' },
@@ -43,7 +45,9 @@ export const AREAS: Area[] = [
 	{ href: '/radar', label: 'Familienradar', text: 'Neues für deine Region', icon: 'glocke', color: '#0f2238', ink: '#ffc53d', group: 'wissen', members: true }
 ];
 
-export const areasOf = (g: GroupId) => AREAS.filter((a) => a.group === g);
+/** Sichtbare Bereiche: ohne Schalter immer, sonst nur, wenn die Funktion freigeschaltet ist. */
+export const visibleAreas = (on: string[] = []) => AREAS.filter((a) => { const f = featureOf(a.href); return !f || on.includes(f.key); });
+export const areasOf = (g: GroupId, on: string[] = []) => visibleAreas(on).filter((a) => a.group === g);
 
 /** Link für Gäste: Mitgliederbereiche führen zur Anmeldung und danach zurück. */
 export const areaHref = (a: Area, member: boolean) => (a.members && !member ? `/anmelden?weiter=${encodeURIComponent(a.href)}` : a.href);

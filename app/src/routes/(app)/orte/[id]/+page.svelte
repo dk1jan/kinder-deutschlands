@@ -32,6 +32,7 @@
 	});
 	const unknownAll = $derived(groups.flatMap((g) => g.unknown));
 	const age = $derived(ageText(p.features));
+	const termine = $derived(data.features.includes('veranstaltungen'));
 	const addr = $derived([[p.address.street, p.address.housenumber].filter(Boolean).join(' '), [p.address.postcode, p.address.city].filter(Boolean).join(' ')].filter(Boolean).join(', '));
 	const origin = { nutzer: 'Hinweis eines Mitglieds – unbestätigt', redaktion: 'Von der Redaktion bestätigt', amtlich: 'Amtliche Meldung' } as Record<string, string>;
 	const noticeWord = { defekt: 'Etwas ist defekt', gesperrt: 'Gesperrt' } as Record<string, string>;
@@ -90,7 +91,7 @@
 			{#if data.member}
 				<form method="POST" action="?/abo" use:enhance>
 					<input type="hidden" name="on" value={notifyOn ? '0' : '1'} />
-					<button class="act" type="submit" aria-pressed={notifyOn} title="Bei neuen Hinweisen oder Terminen hier benachrichtigen">
+					<button class="act" type="submit" aria-pressed={notifyOn} title="Bei neuen Hinweisen{termine ? ' oder Terminen' : ''} hier benachrichtigen">
 						<Icon name="glocke" size={20} /><span>{notifyOn ? 'Abonniert' : 'Abonnieren'}</span>
 					</button>
 				</form>
@@ -103,7 +104,7 @@
 			<a class="act" href="#melden"><Icon name="flagge" size={20} /><span>Melden</span></a>
 		</div>
 		{#if shareMsg}<p class="muted small" role="status">{shareMsg}</p>{/if}
-		{#if form && 'notify' in form}<p class="muted small" role="status">{form.notify ? 'Abonniert: Du bekommst eine Mitteilung bei neuen Hinweisen (defekt, gesperrt) und neuen Terminen an diesem Ort.' : 'Abo beendet. Der Ort bleibt gemerkt.'}</p>{/if}
+		{#if form && 'notify' in form}<p class="muted small" role="status">{form.notify ? 'Abonniert: Du bekommst eine Mitteilung bei neuen Hinweisen (defekt, gesperrt)' + (termine ? ' und neuen Terminen' : '') + ' an diesem Ort.' : 'Abo beendet. Der Ort bleibt gemerkt.'}</p>{/if}
 	</header>
 
 	{#each p.notices as n}

@@ -1,5 +1,7 @@
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit';
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
+import { featureOf } from '$lib/features';
+import { requestFeatures } from '$lib/server/features';
 import { db } from '$lib/server/db';
 import { SESSION_COOKIE, validateSession, purgeExpiredSessions } from '$lib/server/session';
 import { isSetupComplete } from '$lib/server/setup';
@@ -77,6 +79,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 			lastPurge = Date.now();
 			purgeExpiredSessions(sql).catch(() => {});
 		}
+	}
+
+	// Ausgeschaltete Funktionen (D-098): Seiten führen zum Hinweis „Kommt später“, Schnittstellen gibt es nicht.
+	// Geprüft wird die Route (nicht die Adresse), damit andere Schreibweisen der Adresse nichts umgehen.
+	const route = (event.route.id ?? '').replace(/\/\([^)]+\)/g, '');
+	const feat = featureOf(route);
+	// Eine laufende Live-Freigabe darf man immer beenden
+	const stopLive = route === '/api/live' && event.request.method === 'DELETE';
+	if (feat && !stopLive && !(await requestFeatures(db(), event.locals)).includes(feat.key)) {
+		if (route.startsWith('/api/') || route.startsWith('/live/')) error(404, 'Diese Funktion ist noch nicht freigeschaltet.');
+		redirect(303, '/mehr?bald=1');
 	}
 
 	const theme = event.locals.theme;

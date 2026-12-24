@@ -4,6 +4,7 @@
 	import Notice from '$lib/components/Notice.svelte';
 	import ChatList from '$lib/components/chat/ChatList.svelte';
 	let { data, form } = $props();
+	const calls = $derived(data.features.includes('anrufe'));
 	const via: Record<string, string> = { qr: 'über deinen QR-Code', id: 'über deine ID', entdecken: 'über „Familien entdecken“', markt: 'über den Marktplatz', hilfe: 'über „Familien helfen Familien“' };
 </script>
 
@@ -12,13 +13,13 @@
 {#if !data.member}
 	<MembersIntro
 		title="Kontakte und Nachrichten"
-		stage="Kontakte, Chats, Anrufe"
+		stage={calls ? 'Kontakte, Chats, Anrufe' : 'Kontakte, Chats'}
 		theme="sea"
-		text="Familien über die Familien-ID finden, Kontaktanfragen annehmen, schreiben und anrufen – ohne Telefonnummer oder E-Mail weiterzugeben."
+		text="Familien über die Familien-ID finden, Kontaktanfragen annehmen{calls ? ', schreiben und anrufen' : ' und schreiben'} – ohne Telefonnummer oder E-Mail weiterzugeben."
 		points={[
 			'Kontakt über die Familien-ID oder den QR-Code, angefragt und bestätigt',
 			'Blockieren jederzeit: blockierte Familien finden dich nicht mehr',
-			'Ende-zu-Ende-verschlüsselte Chats, Anrufe und Gruppenanrufe'
+			calls ? 'Ende-zu-Ende-verschlüsselte Chats, Anrufe und Gruppenanrufe' : 'Ende-zu-Ende-verschlüsselte Chats, auch in Gruppen'
 		]}
 	>
 		{#snippet art()}<ModuleArt name="nachrichten" />{/snippet}
@@ -101,7 +102,7 @@
 					{/each}
 				</ul>
 			{/if}
-			<p class="muted chatnote">Schreiben und anrufen könnt ihr Ende-zu-Ende-verschlüsselt über „Nachricht“.</p>
+			<p class="muted chatnote">{calls ? 'Schreiben und anrufen' : 'Schreiben'} könnt ihr Ende-zu-Ende-verschlüsselt über „Nachricht“.</p>
 		</section>
 
 		{#if data.outgoing.length}

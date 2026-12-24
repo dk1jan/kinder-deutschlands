@@ -2,6 +2,21 @@
 
 Neueste Einträge oben. Format: Datum · was · warum · Module · DB-Migration.
 
+## 2026-12-24 · Release 1 klein: Schalter je Funktion, kurzes Menü, Kartenstart (F-062 bis F-066, D-098)
+
+**Was**
+- **Verwaltung → Funktionen (neu, Recht `settings.manage`):** zwölf Schalter mit „An“, „Nur Team“, „Aus“. Startstellung: Live unterwegs und Partnerlinks aus, die übrigen zehn (Veranstaltungen, Hinweise, Radar, Marktplatz, Hilfe, Einrichtungen, Freie Plätze, Routen, Einladungen, Anrufe) nur Team. Wirkt sofort, Protokoll `settings.features.updated`. Daten bleiben erhalten.
+- **Sperre auf dem Server:** Seiten und Formulare führen zu `/mehr` mit „Kommt später“, Schnittstellen (`/api/anruf`, `/api/live`, `/live/…`, Event- und Einladungs-Chat) antworten 404. Geprüft wird die Route, nicht die Schreibweise der Adresse. Kartenebenen liefern nur freigeschaltete Bereiche. Eine laufende Live-Freigabe lässt sich immer beenden.
+- **Keine Mitteilungen aus gesperrten Bereichen** (App, Push, Radar-E-Mail, Erinnerungen, Wetter am Termin). Merkliste, Kalender-Link und Radar lassen gesperrte Bereiche weg. Partnerkennung nur, wenn der Bereich für alle an ist.
+- **Anrufe:** Knöpfe weg, eingehende Anrufe werden nicht angenommen, solange nicht freigeschaltet. Live-Standort im Chat bleibt an (gehört zum Chat).
+- **Menü, Startseite, Mein Konto, Benachrichtigungen, Kompass, „Was machen wir heute?“** zeigen nur freigeschaltete Bereiche (Menü 4 statt 13 Einträge, ohne Aufklapper bei höchstens 6). „Was machen wir heute?“ bleibt an und zeigt Orte.
+- **Kartenstart:** weniger und größere Zählkreise, Kasten „Wo soll es losgehen?“ mit „In meiner Nähe“ und „Ort eingeben“.
+- **Kleine Fehler:** Glocke statt „i“ bei den Mitteilungen, Abstand unter den Knöpfen (Marktplatz, Hilfe, Hinweise), Live-Karte im Chat nicht mehr abgeschnitten.
+
+**Warum:** Jan 24.12.: klein starten, jeden weiteren Bereich erst nach Test einschalten, am Ende alles live. Freigabe des Auftrags am 24.12.
+**Module:** M01, M02, M05, M06, M08, M09, M10, M12, M14, M16, M17, M18, M20, M21, M22, M24. **DB-Migration:** nein (Eintrag `features` in `settings`).
+**Tests:** check 0 Fehler, npm test 339 (neu `features.unit`, `features.db`; Startstellung, Team nur mit zweitem Faktor, stille Mitteilungen, Merkliste, Partnerkennung), build, Rauchtest mit Chat- und Medienserver (neuer Block Startstellung und Sperren), Browsertests `funktionen-check.py` (neu), `menu-check`, `a11y-check`, `karte-klick-check`, `karte-drinnen-check`, `live-check`, `call-check`, `groupcall-check`. Die Prüfung „Karte lässt sich verschieben“ in `live-check` holt vorher einen Punkt in die Mitte (schlug ohne echte Kacheln fälschlich fehl).
+
 ## 2026-10-26 · Doku: BBK-Antwort zu NINA/RSS (D-097, F-061)
 
 **Was:** Nur Doku. D-097 hält die schriftliche Antwort des BBK fest (Vereinbarung abgelehnt; RSS-Feed und NINA-Empfehlung als Text zulässig; api31 und Logos nicht). F-061 vorgemerkt: RSS-Einbindung plus NINA-Textempfehlung, wartet auf „go“. STATUS Offene Punkte 0 angepasst.

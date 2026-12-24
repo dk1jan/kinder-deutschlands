@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import postgres from 'postgres';
 import sharp from 'sharp';
 import { execFileSync } from 'node:child_process';
+import { allFeaturesOn } from './helpers/features';
 
 process.env.MEDIA_DIR = '/tmp/kd-media-test-alltag';
 process.env.APP_SECRET ||= 'test-secret-test-secret-test-secret-123456';
@@ -56,6 +57,7 @@ d('Alltag (Datenbank)', async () => {
 	beforeAll(async () => {
 		await sql.unsafe('drop schema public cascade; create schema public;');
 		execFileSync('node', ['scripts/migrate.mjs'], { env: { ...process.env, DATABASE_URL: url, BACKUP_DIR: '/tmp/kd-test-bk' }, encoding: 'utf8' });
+		await allFeaturesOn(sql);
 		const { ensureProfile } = await import('../src/lib/server/profiles');
 		for (const n of ['anna', 'ben', 'cem', 'dora', 'red']) {
 			const [x] = await sql`insert into users (email, password_hash, email_verified_at) values (${n + '@example.org'}, 'x', now()) returning id`;

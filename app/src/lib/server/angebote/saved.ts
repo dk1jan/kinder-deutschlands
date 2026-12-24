@@ -1,6 +1,8 @@
 // Merkliste, Erinnerungen und eigener Kalender-Link (M18).
 // Kein vollständiger Familienkalender bei uns: gespeichert wird nur, was man ausdrücklich merkt.
 // Erinnerungen gibt es nur, wenn man sie an einem Eintrag selbst einstellt.
+import { SAVED_FEATURE } from '$lib/features';
+import { featuresFor } from '../features';
 import type { Sql } from '../db';
 import { randomToken, sha256hex } from '../crypto';
 import { notify, PostError } from '../community/posts';
@@ -87,7 +89,10 @@ export async function merkliste(sql: Sql, userId: string) {
 			left join notices n on s.kind = 'notice' and n.id = s.item_id
 		where s.user_id = ${userId} order by s.created_at desc`;
 	const now = Date.now();
+	// Gemerktes aus ausgeschalteten Bereichen bleibt gespeichert, erscheint aber nicht (D-098)
+	const on = await featuresFor(sql, userId);
 	return rows
+		.filter((r) => on.includes(SAVED_FEATURE[r.kind as SavedKind]))
 		.map((r) => {
 			const occ = pgDate(r.occurrence);
 			if (r.kind === 'event') {

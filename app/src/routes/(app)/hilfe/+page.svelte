@@ -59,6 +59,7 @@
 
 <style>
 	.head {
+		margin-bottom: var(--sp-3);
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;

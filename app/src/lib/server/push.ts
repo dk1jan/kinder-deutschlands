@@ -5,6 +5,7 @@ import webpush from 'web-push';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Sql } from './db';
+import { mayNotify } from './features';
 import { decrypt, deriveKey, encrypt, randomToken } from './crypto';
 
 export const PUSH_APP_ID = 'de.kinder-deutschlands.web';
@@ -150,6 +151,7 @@ export async function pushNotice(
 	link: string | null,
 	opts: { force?: boolean; body?: string; kind?: 'community' | 'erinnerung' | 'radar' | 'markt' | 'wichtig' | 'warnung' | 'wetter'; ignoreQuiet?: boolean } = {}
 ) {
+	if (!(await mayNotify(sql, userId, null, link))) return; // ausgeschaltete Funktion (D-098)
 	const s = await getSettings(sql, userId);
 	// wichtig = Rundnachrichten des Teams mit Push, wie dringende Hinweise (push_urgent); warnung = eigenes Warn-Abo mit Push (vorher geprüft)
 	const allowed =
