@@ -45,6 +45,12 @@
 				<span>Ich bin volljährig. Kinder Deutschlands ist ein Netzwerk für Eltern und andere erwachsene Bezugspersonen.</span>
 			</label>
 			{#if form?.errors?.adult}<p class="err">{form.errors.adult}</p>{/if}
+			<label class="check">
+				<input type="checkbox" name="terms" aria-invalid={form?.errors?.terms ? 'true' : undefined} />
+				<span>Ich stimme den <a href="/nutzungsregeln" target="_blank">Nutzungsregeln</a> zu.</span>
+			</label>
+			{#if form?.errors?.terms}<p class="err">{form.errors.terms}</p>{/if}
+			<p class="small">Wie wir mit deinen Daten umgehen, steht in der <a href="/datenschutz" target="_blank">Datenschutzerklärung</a>.</p>
 			<button class="btn signal" type="submit">Konto anlegen</button>
 		</form>
 		<p class="muted small">Schon ein Konto? <a href="/anmelden">Anmelden</a></p>

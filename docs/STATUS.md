@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 24.12.2026 · Release 1 klein: Schalter je Funktion (D-098). „getestet“ heißt technisch fertig; ob ein Bereich sichtbar ist, steht in Verwaltung → Funktionen
+Stand: 26.12.2026 · Schritt 2 (Chat, Updates, Nutzungsregeln, zweite Sicherung; D-099, D-100). „getestet“ heißt technisch fertig; ob ein Bereich sichtbar ist, steht in Verwaltung → Funktionen
 
 Statuswerte: **vorgesehen** · **umgesetzt** (Code da, noch nicht vollständig geprüft) · **getestet** (automatische Tests bestanden) · **extern blockiert**
 
@@ -14,6 +14,7 @@ Statuswerte: **vorgesehen** · **umgesetzt** (Code da, noch nicht vollständig g
 | GHCR-Paket öffentlich | getestet | Server zieht das Image ohne Anmeldung |
 | Plesk-Domain `kinder-deutschlands.de` (+ `www` → 301), TLS, nginx-Block | getestet | Zertifikat mit beiden Namen, `readyz` 200, `www` → 301 (23.10., auf dem Server geprüft); `APP_URL`/`ORIGIN` im Container ohne Schrägstrich. Browsertest nach dem Umzug (Anmeldung, Beitrag, Chat, Anruf): Jan, offen. Alte Testdomain gelöscht |
 | Tägliche Sicherung (Container `backup`, 14 Tage; Bilder als Archiv, letzte 3; Chat-DB 14 Tage, Chat-Medien letzte 3) | umgesetzt | erst auf dem Server prüfbar |
+| Zweite Sicherung außerhalb des Servers, verschlüsselt (Verwaltung → Sicherung, D-100) | getestet | gegen lokalen SFTP-Server; Wiederherstellung (`deploy/wiederherstellen.sh`) im CI-Stack-Test. Echter Anbieter: Jan trägt ihn ein |
 | Medienserver LiveKit (Container `livekit`, Port 49210 UDP/TCP) und Dienst `init` (Volumes beschreibbar) | getestet | Stack-Test in CI: Container gesund, Token nur über die App, Verwaltung nicht erreichbar, Volumes beschreibbar |
 | Chat-Server Synapse (Container `synapse`, Volumes `synapse-config`, `synapse-data`) | getestet | Stack-Test in CI mit echten Images vor jedem Ausrollen; Neustart bei Konfigurationsänderung automatisch |
 | Datenabrufe nach Zeitplan (im Web-Container) | getestet | mit Nachbau der Dienste; echter Erstabruf auf dem Server nach dem Ausrollen (Regionen → Kacheln → Orte, ca. 10–30 Min) |
@@ -31,6 +32,7 @@ Statuswerte: **vorgesehen** · **umgesetzt** (Code da, noch nicht vollständig g
 | Anmeldung Passwort + TOTP, Replay-Schutz, Rate-Limit | getestet | |
 | Passkeys (Registrieren, Anmelden ohne Passwort, Entfernen) | getestet | lokal mit virtuellem Authenticator (`scripts/passkey-check.py`), nicht in CI |
 | Registrierung, E-Mail-Bestätigung, Passwort zurücksetzen | getestet | keine Preisgabe vorhandener Adressen (D-016); echter Versand erst mit SMTP |
+| Nutzungsregeln mit Zustimmung, Prüfbestätigung je Textfassung (D-099) | getestet | DB-Tests, Rauchtest; Texte sind Entwürfe bis zur rechtlichen Prüfung |
 | Sitzungen (gehasht, gleitend, Abmelden) | getestet | Geräteliste, einzeln/alle abmelden getestet (8.3) |
 | Datenexport, Kontolöschung, Löschliste nach Wiederherstellung | getestet | DB-Tests + E2E (Löschung); D-018 |
 | Rechte Rolle × Geltungsbereich × Aktion, befristet, Entzug, Protokoll | getestet | zweite Freigabe kritischer Aktionen getestet (D-057) |
@@ -57,7 +59,7 @@ Statuswerte: **vorgesehen** · **umgesetzt** (Code da, noch nicht vollständig g
 | Modul | Status | Abschnitt |
 |---|---|---|
 | M01 Mitglieder-ID, Profile, QR | getestet | **2FA neu einrichten** (F-060, D-096, Rauchtest). Familien-ID, Profil + Sichtbarkeit, Familie verbinden (D-070; seit F-029 nur noch „Familie“), eigene E-Mail ändern, Vorschau „So sehen andere mich“, QR dauerhaft/befristet/widerrufbar, Druckvorlage, Kontaktanfragen, Kontakte, Blockieren, Entdecken nach Region. Freigabestufe „Mitglieder meiner Gruppen“ getestet (8.2, D-063) |
-| M02 Kommunikation (Text/Medien) | getestet | Direkt-/Gruppenchat E2EE, Bilder, Dateien, Sprachnachrichten, Links, Löschen, Stummschalten, Melden mit Freigabe, Blockieren wirkt serverseitig, Schlüssel aus dem Passwort ohne Code, Gerätewechsel/Passwortwechsel/Reset im Browsertest (D-066), Geräteliste, Ruhezeiten, Lesebestätigung/Tippen nur bewusst, kein Online-Status. Suche im Verlauf nur im Gerät (geladene Nachrichten) getestet (8.2, Browsertest). Sprachnachricht/Kamera im Browser nur auf echten Geräten prüfbar | 4; Sicherung aus früherer Version (vor D-066): eigener Zustand mit Wiederherstellungsschlüssel (F-017, Entscheidungslogik per Unit-Test, Karte nicht im Browser geprüft) |
+| M02 Kommunikation (Text/Medien) | getestet | Direkt-/Gruppenchat E2EE, Bilder, Dateien, Sprachnachrichten, Links, Löschen, Stummschalten, Melden mit Freigabe, Blockieren wirkt serverseitig, Schlüssel aus dem Passwort ohne Code, Freischalten bei langsamem Netz und Ausfall (F-067, Browsertest), Gerätewechsel/Passwortwechsel/Reset im Browsertest (D-066), Geräteliste, Ruhezeiten, Lesebestätigung/Tippen nur bewusst, kein Online-Status. Suche im Verlauf nur im Gerät (geladene Nachrichten) getestet (8.2, Browsertest). Sprachnachricht/Kamera im Browser nur auf echten Geräten prüfbar | 4; Sicherung aus früherer Version (vor D-066): eigener Zustand mit Wiederherstellungsschlüssel (F-017, Entscheidungslogik per Unit-Test, Karte nicht im Browser geprüft) |
 | M02 Audio/Video 1:1 | getestet | Audio-/Videoanruf im Direktchat, E2EE-Signalisierung, Medien P2P, eigener TURN (coturn). Lokal mit zwei Browsern getestet (`scripts/call-check.py`), Stack-Test prüft TURN-Container und Zugangsdaten. Server 20.10.: TURN läuft, Verbindung Handy (Mobilfunk) ↔ PC kam zustande, Bild ja, **Ton nicht bestätigt** (Mikrofon-Freigabe prüfen). Klingeln nur bei geöffneter App | 7 |
 | M02 Gruppenanrufe | getestet | „wie Zoom“ in Gruppen und Treffen (D-072): eigener Medienserver LiveKit, Bild/Ton Ende-zu-Ende-verschlüsselt (Schlüssel per Olm nur an Mitglieder im Anruf), Kacheln, Sprecher-Rahmen, Stumm/Kamera/Kamera wechseln/Bildschirm teilen, verkleinern (Chat nutzbar), Hinweis „Gruppenanruf läuft · Beitreten“, Eintrag im Verlauf, bis 25 Personen. Lokal mit drei Browsern und echtem Medienserver getestet (`scripts/groupcall-check.py`), Rauchtest prüft Token/Mitgliedschaft/Gerät/Signalweg, Stack-Test den Container. **Server offen:** Port 49210 UDP/TCP, Test mit Handys (Mobilfunk). Bildschirm teilen nur am Computer | 9 |
 | M02 „Ruf mich an“ | vorgesehen | später |
@@ -86,7 +88,7 @@ Statuswerte: **vorgesehen** · **umgesetzt** (Code da, noch nicht vollständig g
 
 ## Offene Punkte
 
-00. **Schritt 2 (F-067 bis F-071):** Chat auf neuem Gerät, Sicherheitsupdates, Mailabsender, Nutzungsregeln und Datenschutztext, Sicherung außerhalb des Servers. Erst Vorschau, dann „go“ von Jan. Danach Bereiche einzeln testen und unter Verwaltung → Funktionen einschalten.
+00. **Jan (Schritt 2):** (a) Postfach `noreply@kinder-deutschlands.de` in Plesk mit DKIM, Verwaltung → Einstellungen; (b) SFTP-Speicher bei anderem Anbieter in der EU, Verwaltung → Sicherung; (c) `APP_SECRET` und Sicherungspasswort außerhalb des Servers aufbewahren; (d) Aufsichtsbehörde und Sicherungs-Anbieter unter Verwaltung → Rechtstexte; (e) Texte rechtlich prüfen lassen, dann bestätigen. Danach SvelteKit 3 (F-072) und Bereiche einzeln testen und unter Verwaltung → Funktionen einschalten.
 0. **Jan (D-093, D-097):** NINA ist wieder entfernt. BBK hat am 26.10. geantwortet: keine Vereinbarung, aber RSS-Feed und NINA-Empfehlung (Text) sind zulässig – Einbindung als F-061 vorgemerkt, wartet auf dein „go". Nach dem Ausrollen prüfen: `/warnungen` ohne NINA/Bevölkerungsschutz und mit Karte, `/warnungen` zeigt einen Stand, Grundkarte ganz Deutschland lädt (Verwaltung → Daten → Kartenhintergrund), Anzahl Unterkünfte/Elterncafés auf der Startseite.
 1. **Jan:** Mailserver in Verwaltung → Einstellungen eintragen, dann Test-E-Mail. Bis dahin ist die Registrierung geschlossen – für den bundesweiten Start Pflicht.
 2. Nach dem Ausrollen: Verwaltung → Übersicht → „Chat-Server“ muss „In Ordnung“ zeigen. Dann mit zwei Konten testen: Kontakt verbinden → „Nachricht“ → Wiederherstellungsschlüssel aufbewahren.

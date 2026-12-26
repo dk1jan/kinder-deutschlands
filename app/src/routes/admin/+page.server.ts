@@ -4,12 +4,13 @@ import { describeMailError, mailConfigured, mails, sendMail } from '$lib/server/
 import { audit } from '$lib/server/audit';
 import { db } from '$lib/server/db';
 import { requireAction } from '$lib/server/guard';
+import { offsiteCheck } from '$lib/server/offsite';
 import { systemChecks, backupStatus } from '$lib/server/system';
 
 export const load: PageServerLoad = async (event) => {
 	await requireAction(event, 'admin.access');
 	const sql = db();
-	const [[counts], checks, backup] = await Promise.all([
+	const [[counts], checks, backup, offsite] = await Promise.all([
 		sql`select
 			(select count(*)::int from users where status = 'active') as users,
 			(select count(*)::int from users where status = 'active' and email_verified_at is null) as unverified,
@@ -19,9 +20,10 @@ export const load: PageServerLoad = async (event) => {
 			(select count(*)::int from audit_log where at > now() - interval '24 hours' and action in ('login.failed','mfa.failed','mfa.locked')) as failed24,
 			(select count(*)::int from regions) as regions`,
 		systemChecks(sql),
-		backupStatus()
+		backupStatus(),
+		offsiteCheck(sql)
 	]);
-	return { counts, checks, backup, justSetUp: event.url.searchParams.has('eingerichtet'), mailOpen: mailConfigured() };
+	return { counts, checks, backup, offsite, justSetUp: event.url.searchParams.has('eingerichtet'), mailOpen: mailConfigured() };
 };
 
 export const actions: Actions = {

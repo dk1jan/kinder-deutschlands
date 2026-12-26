@@ -124,7 +124,7 @@ export function validateMailInput(i: MailSettingsInput): { host: string; port: n
 	const port = Number(i.port);
 	const user = i.user.trim();
 	const from = i.from.trim();
-	if (!host || host.length > 253 || !HOST_RE.test(host)) throw new MailSettingsError('Bitte einen gültigen Servernamen eintragen, z. B. jan-krueger.org.');
+	if (!host || host.length > 253 || !HOST_RE.test(host)) throw new MailSettingsError('Bitte einen gültigen Servernamen eintragen, z. B. kinder-deutschlands.de.');
 	if (!Number.isInteger(port) || port < 1 || port > 65535) throw new MailSettingsError('Bitte einen gültigen Port eintragen (meist 587 oder 465).');
 	if (user.length > 254) throw new MailSettingsError('Benutzername ist zu lang.');
 	if (!EMAIL_RE.test(from)) throw new MailSettingsError('Bitte eine gültige Absenderadresse eintragen.');

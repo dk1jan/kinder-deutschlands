@@ -11,6 +11,7 @@ export interface SessionUser {
 	display_name: string | null;
 	status: string;
 	totp_enabled: boolean;
+	terms_version: string | null;
 }
 
 export interface SessionInfo {
@@ -34,7 +35,7 @@ export async function validateSession(sql: Sql, token: string): Promise<{ user: 
 	const idHash = sha256hex(token);
 	const rows = await sql`
 		select s.id_hash, s.mfa_verified, s.expires_at, s.last_seen_at,
-		       u.id, u.email, u.display_name, u.status, (u.totp_enabled_at is not null) as totp_enabled
+		       u.id, u.email, u.display_name, u.status, (u.totp_enabled_at is not null) as totp_enabled, u.terms_version
 		from sessions s join users u on u.id = s.user_id
 		where s.id_hash = ${idHash}`;
 	const r = rows[0];
@@ -50,7 +51,7 @@ export async function validateSession(sql: Sql, token: string): Promise<{ user: 
 		await sql`update sessions set last_seen_at = now(), expires_at = ${expiresAt} where id_hash = ${idHash}`;
 	}
 	return {
-		user: { id: r.id, email: r.email, display_name: r.display_name, status: r.status, totp_enabled: r.totp_enabled },
+		user: { id: r.id, email: r.email, display_name: r.display_name, status: r.status, totp_enabled: r.totp_enabled, terms_version: r.terms_version },
 		session: { idHash, mfaVerified: r.mfa_verified, expiresAt }
 	};
 }

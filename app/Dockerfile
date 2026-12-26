@@ -30,8 +30,9 @@ RUN apk add --no-cache git build-base cmake boost-dev expat-dev bzip2-dev zlib-d
 	&& strip build/src/osmium && build/src/osmium --version
 
 FROM node:24-alpine
+# rclone + ssh-keyscan: verschlüsselte zweite Sicherung per SFTP (D-100).
 # pg_dump passend zur Datenbank (PostgreSQL 17) für die Sicherung vor Migrationen; tini für sauberes Beenden
-RUN apk add --no-cache postgresql17-client tini tzdata boost-program_options expat libbz2 zlib lz4-libs && mkdir -p /backups /data/tiles /data/media /synapse-config && chown node:node /backups /data/tiles /data/media /synapse-config
+RUN apk add --no-cache postgresql17-client tini tzdata rclone openssh-client-default boost-program_options expat libbz2 zlib lz4-libs && rclone version | head -1 && command -v ssh-keyscan && mkdir -p /backups /data/tiles /data/media /synapse-config && chown node:node /backups /data/tiles /data/media /synapse-config
 # pmtiles (go-pmtiles, BSD-3) schneidet den Kartenausschnitt aus dem Protomaps-Build.
 # Das Release hat keine Prüfsummendatei – die Prüfsumme des Archivs ist hier fest hinterlegt (geprüft 18.10.2026).
 ARG PMTILES_VERSION=1.31.2

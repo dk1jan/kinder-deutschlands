@@ -9,6 +9,7 @@ import { rateLimit } from '$lib/server/ratelimit';
 import { audit } from '$lib/server/audit';
 import { appUrl, key } from '$lib/server/config';
 import { ipHash } from '$lib/server/crypto';
+import { TERMS_VERSION } from '$lib/server/terms';
 import { EMAIL_RE } from '$lib/server/validate';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -34,6 +35,7 @@ export const actions: Actions = {
 		if (pw) errors.password = pw;
 		else if (password !== password2) errors.password2 = 'Die beiden Passwörter stimmen nicht überein.';
 		if (!adult) errors.adult = 'Konten gibt es nur für Erwachsene.';
+		if (f.get('terms') !== 'on') errors.terms = 'Bitte stimme den Nutzungsregeln zu.';
 		if (Object.keys(errors).length) return fail(400, { email, errors });
 
 		const sql = db();
@@ -48,7 +50,7 @@ export const actions: Actions = {
 					await sendMail(mails.alreadyRegistered(email));
 				}
 			} else {
-				const [u] = await sql`insert into users (email, password_hash) values (${email}, ${await hashPassword(password)}) returning id`;
+				const [u] = await sql`insert into users (email, password_hash, terms_version, terms_accepted_at) values (${email}, ${await hashPassword(password)}, ${TERMS_VERSION}, now()) returning id`;
 				await ensureProfile(sql, u.id as string);
 				const token = await createEmailToken(sql, u.id as string, 'verify');
 				await audit(sql, { actorId: u.id as string, action: 'account.registered', ipHash: ipHash(ip, key('ip')) });

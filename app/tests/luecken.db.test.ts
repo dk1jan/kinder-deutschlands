@@ -256,9 +256,39 @@ d('Lücken schließen (Datenbank)', async () => {
 		expect(l.checked_at).not.toBeNull();
 		l = await LG.saveLegal(sql, u.red, { ...base, imprint: { phone: '0421 000' }, checked: false });
 		expect(l.checked_at).toBeNull();
+		// Geprüft gilt nur für genau diese Texte: Ein alter Eintrag ohne Fingerabdruck zählt nicht mehr (F-070)
+		l = await LG.saveLegal(sql, u.red, { ...base, imprint: {}, checked: true });
+		expect(LG.textsCheckedAt(l)).toBe(l.checked_at);
+		expect(LG.textsCheckedAt({ ...l, checked_hash: null })).toBeNull();
+		l = await LG.saveLegal(sql, u.red, { ...base, backupProvider: 'Speicher GmbH', imprint: {}, checked: false });
+		expect(LG.textsCheckedAt(l)).toBeNull();
+		expect(LG.legalTexts(l).privacy).toContain('verschlüsselte Kopie liegt zusätzlich bei Speicher GmbH');
+		expect(LG.legalTexts(l).privacy).toContain('Raster von etwa 200 Metern');
+		expect(LG.legalTexts(l).terms).toContain('info@example.org');
 		// eigener Text
 		l = await LG.saveLegal(sql, u.red, { ...base, resetPrivacy: false, privacyText: '## Eigene Fassung\nText', imprint: {}, checked: false });
 		expect(LG.legalBlocks(l.privacy_text!)).toEqual([{ t: 'h', text: 'Eigene Fassung' }, { t: 'p', text: 'Text' }]);
+	});
+
+	it('Nutzungsregeln (F-070): einmal zustimmen, Protokoll, Export, Löschung; Rechtstexte und Konto bleiben erreichbar', async () => {
+		const T = await import('../src/lib/server/terms');
+		const [before] = await sql`select terms_version from users where id = ${u.red}`;
+		expect(T.termsAccepted(before.terms_version)).toBe(false);
+		await T.acceptTerms(sql, u.red);
+		await T.acceptTerms(sql, u.red); // zweites Mal ändert nichts
+		const [r] = await sql`select terms_version, terms_accepted_at from users where id = ${u.red}`;
+		expect(T.termsAccepted(r.terms_version)).toBe(true);
+		expect(r.terms_accepted_at).not.toBeNull();
+		expect((await sql`select 1 from audit_log where action = 'terms.accepted' and actor_id = ${u.red}`).length).toBe(1);
+		const { exportAccount } = await import('../src/lib/server/account');
+		expect((await exportAccount(sql, u.red)).konto?.terms_version).toBe(T.TERMS_VERSION);
+		expect(T.termsAccepted('2020-01-01')).toBe(false);
+		expect(T.needsTerms('/(app)/karte', '/karte', 'GET')).toBe(true);
+		expect(T.needsTerms('/(app)/profil', '/profil', 'GET')).toBe(true);
+		for (const p of ['/nutzungsregeln', '/nutzungsregeln/zustimmen', '/datenschutz', '/impressum', '/profil/konto', '/profil/konto/export', '/feedback']) expect(T.needsTerms('/(app)' + p, p, 'GET')).toBe(false);
+		expect(T.needsTerms('/api/chat/sitzung', '/api/chat/sitzung', 'GET')).toBe(false);
+		expect(T.needsTerms('/admin', '/admin', 'GET')).toBe(false);
+		expect(T.needsTerms('/(app)/profil', '/profil', 'POST')).toBe(false);
 	});
 
 	// ---------- Abschnitt 9 / Sammel-Update ----------

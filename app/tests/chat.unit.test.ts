@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHmac } from 'node:crypto';
 import { linkify, parseGeo, remaining, duration, fileSize } from '../src/lib/chat/format';
 import { inQuietHours, berlinMinutes, validSubscription } from '../src/lib/server/push';
-import { lockedOutcome, passwordAccepted, storageKind } from '../src/lib/chat/keystate';
+import { lockedOutcome, passwordAccepted, retry, storageKind, within } from '../src/lib/chat/keystate';
 // JS-Skript (läuft vor dem Start ohne Build) – hier ohne Typprüfung laden
 const prepPath = '../scripts/synapse-prepare.mjs';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -245,5 +245,21 @@ describe('Chat-Schlüssel aus dem Passwort (F-017)', () => {
 		expect(passwordAccepted(true, true)).toBe(true);
 		// Sicherung aus früherer Version: Eingabe gilt als angenommen, weiter mit dem Wiederherstellungsschlüssel (keine rote Meldung)
 		expect(passwordAccepted(false, true)).toBe(true);
+	});
+});
+
+describe('Mehrfach versuchen (F-067)', () => {
+	it('gibt nach einem Fehler nicht auf und liefert das spätere Ergebnis', async () => {
+		let n = 0;
+		expect(await retry(async () => { if (++n < 3) throw new Error('noch nicht'); return 'da'; }, [1, 1, 1])).toBe('da');
+		expect(n).toBe(3);
+	});
+	it('meldet den letzten Fehler, wenn alle Versuche scheitern', async () => {
+		let n = 0;
+		await expect(retry(async () => { throw new Error(`Versuch ${++n}`); }, [1, 1])).rejects.toThrow('Versuch 3');
+	});
+	it('wartet nicht endlos', async () => {
+		await expect(within(10, () => new Promise(() => {}))).rejects.toThrow('Zeit überschritten');
+		expect(await within(1000, async () => 1)).toBe(1);
 	});
 });

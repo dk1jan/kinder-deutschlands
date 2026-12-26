@@ -2,7 +2,7 @@
 	// Chat-Schlüssel aus dem Passwort (D-066): Normalerweise unsichtbar – das Gerät entsperrt sich beim Anmelden selbst.
 	// Sichtbar nur, wenn einmal das Passwort nötig ist (z. B. nach Passkey-Anmeldung) oder es sich geändert hat.
 	import Icon from '$lib/components/Icon.svelte';
-	import { chat, enterPassword, startFresh, unlockKeys, useOldPassword } from '$lib/chat/client.svelte';
+	import { autoKeys, chat, enterPassword, startFresh, unlockKeys, useOldPassword } from '$lib/chat/client.svelte';
 
 	let { full = false }: { full?: boolean } = $props();
 	let busy = $state(false);
@@ -34,6 +34,12 @@
 
 {#if chat.keys === 'arbeitet'}
 	<p class="working" role="status"><Icon name="schloss" size={18} /> Verschlüsselung wird eingerichtet …</p>
+{:else if chat.keys === 'fehler'}
+	<section class="keycard card" aria-labelledby="kc-t">
+		<h2 id="kc-t"><Icon name="schloss" /> Chat freischalten hat nicht geklappt</h2>
+		<p role="status">Dieses Gerät konnte deine Schlüssel nicht laden, zum Beispiel wegen einer schwachen Verbindung. Es ist nichts verloren gegangen.</p>
+		<div class="acts"><button class="btn" type="button" disabled={busy} onclick={() => run(autoKeys, '')}>{busy ? 'Einen Moment …' : 'Erneut versuchen'}</button></div>
+	</section>
 {:else if chat.keys === 'passwort'}
 	<section class="keycard card" aria-labelledby="kc-t">
 		<h2 id="kc-t"><Icon name="schloss" /> Chat entsperren</h2>

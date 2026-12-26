@@ -9,11 +9,13 @@
 
 <svelte:head><title>Rechtstexte – Verwaltung</title></svelte:head>
 
-<h1>Impressum und Datenschutz</h1>
-<p class="muted">Öffentlich unter <a href="/impressum">/impressum</a> und <a href="/datenschutz">/datenschutz</a>, verlinkt auf jeder Seite. Ich (Claude) kann die Texte vorbereiten, aber keine Rechtsberatung ersetzen: Bitte vor dem echten Start rechtlich prüfen lassen und erst dann „geprüft“ bestätigen.</p>
+<h1>Impressum, Datenschutz und Nutzungsregeln</h1>
+<p class="muted">Öffentlich unter <a href="/impressum">/impressum</a>, <a href="/datenschutz">/datenschutz</a> und <a href="/nutzungsregeln">/nutzungsregeln</a>, verlinkt auf jeder Seite. Ich (Claude) kann die Texte vorbereiten, aber keine Rechtsberatung ersetzen: Bitte vor dem echten Start rechtlich prüfen lassen und erst dann „geprüft“ bestätigen.</p>
 {#if form && 'error' in form}<Notice kind="error">{form.error}</Notice>{/if}
 {#if form && 'ok' in form}<Notice kind="ok">{form.ok}</Notice>{/if}
-{#if data.l.checked_at}
+{#if data.l.checked_at && !data.textsChecked}
+	<Notice kind="warn" title="Texte haben sich geändert">Deine Bestätigung vom {fmt(data.l.checked_at)} gilt noch für das Impressum. Datenschutzerklärung und Nutzungsregeln wurden seitdem geändert und zeigen öffentlich „Entwurf“, bis du die Prüfung unten neu bestätigst.</Notice>
+{:else if data.l.checked_at}
 	<Notice kind="ok" title="Geprüft">Bestätigt am {fmt(data.l.checked_at)} von Familien-ID {data.l.checked_by}{data.l.checked_note ? ` – ${data.l.checked_note}` : ''}. Jede inhaltliche Änderung hebt die Bestätigung wieder auf.</Notice>
 {:else}
 	<Notice kind="warn" title="Entwurf">Noch nicht als geprüft bestätigt – die öffentlichen Seiten zeigen den Hinweis „Entwurf“.{data.complete ? '' : ' Pflichtangaben im Impressum fehlen.'}</Notice>
@@ -43,6 +45,7 @@
 		<div class="two">
 			<label>Hoster und Serverstandort<input name="hosting" value={data.l.hosting} maxlength="300" placeholder="z. B. Anbieter, Rechenzentrum in …" /></label>
 			<label>Zuständige Aufsichtsbehörde<input name="authority" value={data.l.authority} maxlength="300" placeholder="Name und Anschrift/Website" /></label>
+			<label>Anbieter der zweiten Sicherung<input name="backup_provider" value={data.l.backup_provider} maxlength="200" placeholder="leer, solange nicht eingerichtet" /></label>
 		</div>
 		<label class="check"><input type="checkbox" name="own_text" bind:checked={own} /> Eigenen Text verwenden (sonst gilt der automatisch erzeugte Entwurf unten)</label>
 		{#if own}
@@ -57,8 +60,17 @@
 	</section>
 
 	<section class="card">
+		<h2>Nutzungsregeln</h2>
+		<details>
+			<summary>Text ansehen</summary>
+			<pre>{data.terms}</pre>
+		</details>
+		<p class="muted small">Mitglieder stimmen bei der Registrierung zu, bestehende einmal beim nächsten Besuch. Änderungen kommen mit einem Update der Software; bei einer neuen Fassung werden alle noch einmal gefragt.</p>
+	</section>
+
+	<section class="card">
 		<h2>Prüfung</h2>
-		<label class="check"><input type="checkbox" name="checked" /> Impressum und Datenschutzerklärung sind rechtlich geprüft und so freigegeben</label>
+		<label class="check"><input type="checkbox" name="checked" /> Impressum, Datenschutzerklärung und Nutzungsregeln sind rechtlich geprüft und so freigegeben</label>
 		<label>Notiz zur Prüfung (optional)<input name="note" maxlength="500" placeholder="z. B. geprüft durch …" /></label>
 	</section>
 	<div><button class="btn">Speichern</button></div>

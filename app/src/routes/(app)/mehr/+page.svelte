@@ -20,6 +20,7 @@
 		{#if data.user}<li><a href="/profil">Mein Konto</a></li><li><a href="/profil/mitteilungen">Mitteilungen</a></li>{:else}<li><a href="/anmelden">Anmelden</a></li>{/if}
 		<li><a href="/impressum">Impressum</a></li>
 		<li><a href="/datenschutz">Datenschutz</a></li>
+		<li><a href="/nutzungsregeln">Nutzungsregeln</a></li>
 		{#if data.features.includes('partnerlinks')}<li><a href="/partnerlinks">Partnerlinks</a></li>{/if}
 		<li><a href="/karte/quellen">Datenquellen</a></li>
 	</ul>

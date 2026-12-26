@@ -66,6 +66,17 @@ docker start kinder-deutschlands-web-1
 ```
 Kontolöschungen werden zusätzlich in `/backups/deletions.log` (Sicherungs-Volume, nicht in der DB) vermerkt. Beim Start wendet die App diese Liste automatisch erneut an – nach einer Wiederherstellung sind gelöschte Konten also sofort wieder gelöscht (Log-Zeile „Löschliste: … erneut gelöscht“). Nichts von Hand nötig.
 
+## Zweite Sicherung außerhalb des Servers (D-100)
+**Einrichten:** SFTP-Speicher bei einem anderen Anbieter als dem Server (Rechenzentrum in der EU) buchen → Verwaltung → **Sicherung** → Server, Port, Benutzer, Ordner, Passwort eintragen, eigenes Sicherungspasswort (mind. 16 Zeichen) festlegen → **Speichern und Probe machen** → **Jetzt übertragen**. Anbieter unter Verwaltung → Rechtstexte eintragen. Sicherungspasswort und `APP_SECRET` (Portainer → Stack → Environment variables) im Passwortmanager aufbewahren, nicht nur auf dem Server.
+
+**Wiederherstellen auf einem neuen Server** (Stack vorher in Portainer anlegen, mit demselben `APP_SECRET`; ersetzt alle Daten im Stack):
+```bash
+cd /root
+for f in umzug.sh wiederherstellen.sh; do curl -fsSLO https://raw.githubusercontent.com/dk1jan/kinder-deutschlands/main/deploy/$f; done
+bash wiederherstellen.sh
+```
+Das Skript fragt Zugang und Sicherungspasswort ab, zeigt den Fingerabdruck des Speicher-Servers und verlangt vor dem Überschreiben ein „ja“. Danach DNS, Plesk und Ports wie unter „Umzug“.
+
 ## Bilder (Volume `media`)
 Hochgeladene Bilder liegen im Volume `media` (`/data/media` im Web-Container). Der Container `backup` packt sie täglich nach `/backups/media-*.tar.gz` (letzte 3 bleiben). Wiederherstellen:
 ```bash
@@ -120,8 +131,8 @@ Neuer Dienst `init` (läuft beim Start einmal und beendet sich): macht die Volum
 Lokale Browsertests nach dem Rauchtest – Chat-Schlüssel aus dem Passwort: `… python3 scripts/chatkey-check.py`; Barrierefreiheit: `TEST_DATABASE_URL=… python3 scripts/a11y-check.py` (axe-core, WCAG 2.1 AA). Schalter je Funktion in Startstellung (D-098): `TEST_DATABASE_URL=… python3 scripts/funktionen-check.py [ordner]`; der Rauchtest schaltet danach alle Bereiche ein, damit die übrigen Prüfskripte sie erreichen. Menü (Computer + Handy-Blatt, optional Bildschirmfotos): `TEST_DATABASE_URL=… python3 scripts/menu-check.py [ordner]`. Live-Standort im Chat (zwei Handys, echter Chat-Server): `TEST_DATABASE_URL=… SYNAPSE_PYTHON=… python3 scripts/live-check.py [ordner]`. GPS-Route (simulierter Spaziergang): `TEST_DATABASE_URL=… python3 scripts/route-gps-check.py [ordner]`. Anruftest (zwei Browser, künstliche Kamera, plus Chat-Suche): `TEST_DATABASE_URL=… SYNAPSE_PYTHON=/opt/synvenv/bin/python python3 scripts/call-check.py`. Gruppenanruf (drei Browser, echter Medienserver): Rauchtest und `scripts/groupcall-check.py` jeweils mit `LIVEKIT_BIN=/pfad/livekit-server` (Release v1.13.7).
 
 ## E-Mail-Versand einrichten (Pflicht für Registrierung und Passwort-Zurücksetzen)
-1. Plesk → `jan-krueger.org` → **E-Mail-Adressen** → **E-Mail-Adresse erstellen**: `noreply@jan-krueger.org`, starkes Passwort.
-2. Plattform → **Verwaltung → Einstellungen** → E-Mail-Versand: Mailserver `jan-krueger.org`, Port `587`, Absender und Benutzername `noreply@jan-krueger.org`, Passwort → **Speichern und Verbindung prüfen**.
+1. Plesk → `kinder-deutschlands.de` → **E-Mail-Adressen** → **E-Mail-Adresse erstellen**: `noreply@kinder-deutschlands.de`, starkes Passwort.
+2. Plattform → **Verwaltung → Einstellungen** → E-Mail-Versand: Mailserver `kinder-deutschlands.de`, Port `587`, Absender und Benutzername `noreply@kinder-deutschlands.de`, Passwort → **Speichern und Verbindung prüfen**.
 3. **Test-E-Mail an mich senden**. Landet sie im Spam: Plesk → Mail-Einstellungen → DKIM aktivieren (SPF/DMARC prüfen).
 Das Passwort liegt nur verschlüsselt in der Datenbank (Schlüssel aus `APP_SECRET`) und wird nie angezeigt. Wird `APP_SECRET` geändert, muss es neu eingegeben werden.
 Rückfall: Ist in der Verwaltung nichts gespeichert, gelten die Portainer-Variablen `SMTP_*` (siehe Tabelle unten). Nicht nötig, wenn die Verwaltung genutzt wird.

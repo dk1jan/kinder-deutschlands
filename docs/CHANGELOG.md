@@ -2,6 +2,19 @@
 
 Neueste Einträge oben. Format: Datum · was · warum · Module · DB-Migration.
 
+## 2026-12-26 · Schritt 2: Chat auf neuem Gerät, Updates, Nutzungsregeln, zweite Sicherung (F-067 bis F-071, D-099, D-100)
+
+**Was**
+- **Chat auf neuem Gerät (F-067):** Ursache gefunden und nachgestellt: Beim Freischalten waren die öffentlichen Schlüssel des Kontos noch nicht geladen, bei langsamem Netz hing der Vorgang endlos. Jetzt werden sie zuerst geladen, jeder Versuch hat eine Zeitgrenze (15 s) und wird zweimal wiederholt. Klappt es trotzdem nicht, erscheint eine Karte mit „Erneut versuchen“.
+- **Pakete (F-068):** nodemailer 11.3.0, @sveltejs/kit 2.70.4, adapter-node 5.5.8, vite 7.3.8, vitest 5.1.2. `npm audit` von 9 auf 3 Meldungen; der Rest braucht SvelteKit 3 (F-072).
+- **Mailabsender (F-069):** Anleitung und Platzhalter auf `noreply@kinder-deutschlands.de` umgestellt. Das Postfach legt Jan in Plesk an.
+- **Nutzungsregeln (F-070, D-099):** neue Seite `/nutzungsregeln`, Pflichthaken bei der Registrierung, Bestandsmitglieder stimmen beim nächsten Besuch einmal zu (Datenschutz, Impressum, Konto löschen/exportieren, Verwaltung und Feedback bleiben ohne Zustimmung erreichbar). Datenschutztext ergänzt („Live unterwegs“, Zustimmung, zweite Sicherung), Link im Registrierungsformular. Die Bestätigung „rechtlich geprüft“ gilt nur noch für genau den geprüften Text; bis dahin steht „Entwurf“ dran.
+- **Zweite Sicherung (F-071, D-100):** Verwaltung → Sicherung (Recht `settings.manage`): SFTP-Speicher bei einem anderen Anbieter eintragen, danach geht jede Nacht die neueste Sicherung verschlüsselt mit. Stand auch in der Übersicht. Neu `deploy/wiederherstellen.sh`. Fehlgeschlagene Chat-Dumps bleiben nicht mehr als halbe Datei liegen.
+
+**Warum:** Jan 26.12.: Schritt 2 wie in der Vorschau bauen und live stellen.
+**Module:** M01, M02, M24, Betrieb. **DB-Migration:** ja (`0024_nutzungsregeln.sql`: `users.terms_version`, `users.terms_accepted_at`).
+**Tests:** check 0 Fehler, npm test 352 (neu `offsite.db` gegen echten SFTP-Server, `mailer.unit` mit STARTTLS und Anmeldung, Zustimmung in `luecken.db`, Wiederholung in `chat.unit`), build, Rauchtest mit Chat-Server (neu: Nutzungsregeln, Zustimmung, Seite Sicherung), Browsertests `chatkey-check` (neu: langsames Netz, Ausfall), `a11y-check`, `funktionen-check`, `menu-check`, `karte-klick-check`, `karte-drinnen-check`, `live-check`, `call-check`, `groupcall-check`. Der Stack-Test in Actions legt eine Sicherung verschlüsselt ab, holt sie mit `wiederherstellen.sh` zurück und prüft auch die Löschliste. Nicht geprüft: echter Speicher-Anbieter und echtes Postfach (fehlen noch).
+
 ## 2026-12-24 · Release 1 klein: Schalter je Funktion, kurzes Menü, Kartenstart (F-062 bis F-066, D-098)
 
 **Was**

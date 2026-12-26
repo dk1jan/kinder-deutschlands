@@ -5,6 +5,9 @@
 import type { Sql } from './db';
 import { audit } from './audit';
 import { formatContactId } from './contactid';
+import { sha256hex } from './crypto';
+import { appUrl } from './config';
+import { termsText } from './terms';
 
 export interface Imprint {
 	provider: string; // Name bzw. Firma
@@ -22,17 +25,19 @@ export interface Imprint {
 export interface LegalSettings {
 	imprint: Imprint;
 	hosting: string; // Hoster/Rechenzentrum, z. B. „IONOS SE, Rechenzentrum in Deutschland“ – vom Betreiber einzutragen
+	backup_provider: string; // Anbieter der Sicherung außerhalb des Servers – leer, solange es keine gibt
 	authority: string; // zuständige Datenschutz-Aufsichtsbehörde – vom Betreiber einzutragen
 	privacy_text: string | null; // eigener (bearbeiteter) Text; null = erzeugter Entwurf
 	imprint_extra: string; // weitere Angaben im Impressum (optional)
 	checked_at: string | null;
 	checked_by: string | null; // Familien-ID der Person, die die Prüfung bestätigt hat
 	checked_note: string | null;
+	checked_hash: string | null; // Fingerabdruck der geprüften Texte: ändert die Software einen Text, gilt die Prüfung nicht mehr
 	updated_at: string | null;
 }
 
 const EMPTY_IMPRINT: Imprint = { provider: '', street: '', city: '', country: 'Deutschland', email: '', phone: '', represented: '', register: '', vat: '', responsible: '' };
-const DEFAULT: LegalSettings = { imprint: EMPTY_IMPRINT, hosting: '', authority: '', privacy_text: null, imprint_extra: '', checked_at: null, checked_by: null, checked_note: null, updated_at: null };
+const DEFAULT: LegalSettings = { imprint: EMPTY_IMPRINT, hosting: '', backup_provider: '', authority: '', privacy_text: null, imprint_extra: '', checked_at: null, checked_by: null, checked_note: null, checked_hash: null, updated_at: null };
 
 export async function getLegal(sql: Sql): Promise<LegalSettings> {
 	const [r] = await sql`select value from settings where key = 'legal'`;
@@ -45,6 +50,21 @@ export function imprintComplete(i: Imprint): boolean {
 	return !!(i.provider.trim() && i.street.trim() && i.city.trim() && i.email.trim());
 }
 
+/** Die öffentlichen Texte: Datenschutzerklärung (eigener Text oder Entwurf) und Nutzungsregeln. */
+export function legalTexts(l: LegalSettings) {
+	return { privacy: l.privacy_text ?? privacyDraft(l, appUrl()), terms: termsText(l) };
+}
+
+function textHash(l: LegalSettings): string {
+	const t = legalTexts(l);
+	return sha256hex(`${t.privacy}\n---\n${t.terms}`);
+}
+
+/** Zeitpunkt der Prüfung, aber nur solange genau diese Texte noch gelten (auch nach Software-Updates). */
+export function textsCheckedAt(l: LegalSettings): string | null {
+	return l.checked_at && l.checked_hash === textHash(l) ? l.checked_at : null;
+}
+
 export class LegalError extends Error {}
 
 const clip = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
@@ -52,7 +72,7 @@ const clip = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
 export async function saveLegal(
 	sql: Sql,
 	actorId: string,
-	i: { imprint: Partial<Imprint>; hosting: string; authority: string; imprintExtra: string; privacyText: string | null; resetPrivacy: boolean; checked: boolean; note: string | null }
+	i: { imprint: Partial<Imprint>; hosting: string; authority: string; backupProvider?: string; imprintExtra: string; privacyText: string | null; resetPrivacy: boolean; checked: boolean; note: string | null }
 ) {
 	const cur = await getLegal(sql);
 	const imprint: Imprint = { ...EMPTY_IMPRINT };
@@ -60,21 +80,25 @@ export async function saveLegal(
 	if (imprint.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(imprint.email)) throw new LegalError('Die Kontakt-E-Mail im Impressum ist ungültig.');
 	const privacy = i.resetPrivacy ? null : i.privacyText !== null ? clip(i.privacyText, 60_000) || null : cur.privacy_text;
 	if (i.checked && !imprintComplete(imprint)) throw new LegalError('Prüfung erst bestätigen, wenn Name, Anschrift und E-Mail im Impressum stehen.');
-	const changed = JSON.stringify([imprint, privacy, clip(i.hosting, 300), clip(i.authority, 300), clip(i.imprintExtra, 3000)]) !==
-		JSON.stringify([cur.imprint, cur.privacy_text, cur.hosting, cur.authority, cur.imprint_extra]);
+	const backupProvider = clip(i.backupProvider ?? cur.backup_provider, 200);
+	const changed = JSON.stringify([backupProvider, imprint, privacy, clip(i.hosting, 300), clip(i.authority, 300), clip(i.imprintExtra, 3000)]) !==
+		JSON.stringify([cur.backup_provider, cur.imprint, cur.privacy_text, cur.hosting, cur.authority, cur.imprint_extra]);
 	const [p] = await sql`select contact_id from user_profiles where user_id = ${actorId}`;
 	const v: LegalSettings = {
 		imprint,
 		hosting: clip(i.hosting, 300),
 		authority: clip(i.authority, 300),
+		backup_provider: backupProvider,
 		imprint_extra: clip(i.imprintExtra, 3000),
 		privacy_text: privacy,
 		// Jede inhaltliche Änderung hebt die Bestätigung auf – geprüft ist nur, was geprüft wurde
 		checked_at: i.checked ? new Date().toISOString() : changed ? null : cur.checked_at,
 		checked_by: i.checked ? (p ? formatContactId(p.contact_id) : null) : changed ? null : cur.checked_by,
 		checked_note: i.checked ? clip(i.note, 500) || null : changed ? null : cur.checked_note,
+		checked_hash: changed ? null : cur.checked_hash,
 		updated_at: changed ? new Date().toISOString() : cur.updated_at
 	};
+	if (i.checked) v.checked_hash = textHash(v);
 	await sql`insert into settings (key, value) values ('legal', ${sql.json(v as never)}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
 	await audit(sql, { actorId, action: 'legal.saved', targetType: 'settings', targetId: 'legal', meta: { checked: i.checked, changed, own_privacy_text: v.privacy_text !== null } });
 	return v;
@@ -107,6 +131,7 @@ Alle Teile laufen auf einem eigenen Server des Betreibers: ${or(l.hosting, 'Host
 - Gespeichert: E-Mail-Adresse, Passwort nur als Hash (scrypt), optional Passkeys (öffentlicher Schlüssel) und Zwei-Faktor-Geheimnis.
 - Zweck: Anmeldung, Bestätigung der Adresse, Passwort zurücksetzen, auf Wunsch Familienradar per E-Mail. Die Adresse wird nicht für Werbung genutzt.
 - Sitzungen: Ein notwendiges Cookie („kd_session“) hält dich angemeldet. Auf dem Server liegt nur ein Hash davon, dazu Ablaufzeit (30 Tage nach letzter Nutzung) und die Gerätebezeichnung des Browsers, damit du deine Geräte siehst und abmelden kannst.
+- Nutzungsregeln: Wir speichern, wann du welcher Fassung zugestimmt hast.
 - Rechtsgrundlage: Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO).
 
 ## Profil und Familien-ID
@@ -135,6 +160,9 @@ Push-Mitteilungen nur, wenn du sie im Browser erlaubst und in deinen Einstellung
 ## Standort
 Dein Standort wird nur im Browser verwendet, wenn du „Mein Standort“ antippst (z. B. für Entfernungen), und nicht gespeichert. Live-Standort teilst du nur bewusst im verschlüsselten Chat, für 15, 30 oder 60 Minuten.
 
+## Live unterwegs
+„Live unterwegs“ ist freiwillig und nur verfügbar, wenn der Bereich freigeschaltet ist. Startest du es, speichert unser Server für 30 oder 60 Minuten einen gerundeten Standort (Raster von etwa 200 Metern), nie den genauen Punkt. Du wählst, ob ihn nur deine Kontakte oder alle Mitglieder sehen. Du kannst jederzeit beenden. Danach wird der Eintrag gelöscht; in einer Sicherungskopie kann er noch bis zum Ablauf der Aufbewahrung enthalten sein. Rechtsgrundlage: Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).
+
 ## Karte, Luftbild und Links
 Kartenkacheln liegen auf unserem Server (Daten © OpenStreetMap-Mitwirkende). Luftbilder holt unser Server für dich ab, deine IP-Adresse geht nicht an den Anbieter. Für Linkvorschauen ruft unser Server die verlinkte Seite ab. Eingebettete Videos (YouTube, Vimeo) laden erst nach deinem Klick – dann gelten die Bestimmungen des jeweiligen Anbieters.
 
@@ -144,7 +172,7 @@ Für Sicherheit und Nachvollziehbarkeit protokollieren wir Verwaltungsaktionen (
 ## Speicherdauer und Löschung
 - Konto löschen: sofort selbst möglich. Profil, Kontakte, Bewertungen, Bilder, Anzeigen, Hilfe-Einträge, Einladungen, Hinweis-Vorschläge und eigene Routen werden gelöscht; Beiträge und Antworten in der Community werden geleert („[gelöscht]“), damit Gesprächsverläufe lesbar bleiben; der Chat-Zugang wird stillgelegt.
 - Treffen-Räume, Einladungen und Event-Chats werden nach Ablauf automatisch gelöscht.
-- Sicherungskopien werden 14 Tage aufbewahrt. Wird eine Sicherung zurückgespielt, löschen wir zwischenzeitlich gelöschte Konten erneut.
+- Sicherungskopien werden 14 Tage aufbewahrt.${l.backup_provider.trim() ? ` Eine verschlüsselte Kopie liegt zusätzlich bei ${l.backup_provider.trim()}; der Anbieter kann sie nicht lesen.` : ''} Wird eine Sicherung zurückgespielt, löschen wir zwischenzeitlich gelöschte Konten erneut.
 
 ## E-Mail-Versand
 E-Mails versenden wir über den Mailserver des Betreibers. Inhalt: Bestätigungen, Passwort zurücksetzen, auf Wunsch der Familienradar.

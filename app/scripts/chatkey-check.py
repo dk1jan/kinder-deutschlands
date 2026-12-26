@@ -12,6 +12,8 @@ Geprüft (neue Testkonten Erik und Fiona):
  4. Anmeldung ohne Passwort (wie Passkey) → Chat fragt einmal nach dem Passwort → danach lesbar.
  5. Passwort zurückgesetzt, kein Gerät online → „vorheriges Passwort“ → lesbar; nächstes Gerät entsperrt sich selbst.
  6. Altes Passwort unbekannt → „Neu beginnen“ → neue Nachrichten funktionieren.
+ 7. Neues Gerät, Schlüsselabfrage kommt verspätet an (F-067) → entsperrt sich trotzdem selbst.
+ 8. Schlüsselabfrage fällt ganz aus → Hinweis mit „Erneut versuchen“ → danach entsperrt.
 """
 import base64, hashlib, os, secrets, subprocess, sys, time, urllib.request
 import psycopg2
@@ -66,7 +68,7 @@ try:
     c = psycopg2.connect(DB); c.autocommit = True; q = c.cursor()
     for email, pw in [('erik@example.org', PW1), ('fiona@example.org', PWF)]:
         q.execute("delete from users where email = %s", (email,))
-        q.execute("insert into users (email, password_hash, email_verified_at) values (%s, %s, now())", (email, scrypt_hash(pw)))
+        q.execute("insert into users (email, password_hash, email_verified_at, terms_version) values (%s, %s, now(), '9999')", (email, scrypt_hash(pw)))
 
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -99,6 +101,7 @@ try:
             pg.wait_for_function("() => !document.body.innerText.includes('wird eingerichtet') && !document.body.innerText.includes('Chat wird geladen') && !document.body.innerText.includes('entschlüsselt …')", timeout=timeout)
             t = pg.inner_text('body')
             if 'Chat entsperren' in t: return 'passwort'
+            if 'hat nicht geklappt' in t: return 'fehler'
             if 'ältere Nachrichten behalten' in t: return 'abweichend'
             return 'ok'
 
@@ -214,6 +217,33 @@ try:
         except Exception:
             ok = False
         check(ok, '6. Neue Nachricht nach Neubeginn kommt bei Fiona an')
+        e7.wait_for_timeout(2000); e7c.close()
+
+        # 7. Langsames Netz: Die öffentlichen Schlüssel des Kontos kommen erst nach einigen Sekunden an (F-067)
+        def slow(route):
+            time.sleep(4)
+            route.continue_()
+        e8c, e8 = device('E8'); e8.route('**/_matrix/client/*/keys/query', slow)
+        login(e8, 'erik@example.org', PW4)
+        e8.goto(BASE + '/nachrichten'); st = keystate(e8, 90000)
+        check(st == 'ok', f'7. Schlüsselabfrage verspätet: neues Gerät entsperrt sich trotzdem ({st})')
+        e8c.close()
+
+        # 8. Abfrage fällt aus: verständlicher Hinweis statt endlosem „wird eingerichtet“, danach Erneut versuchen
+        e9c, e9 = device('E9'); e9.route('**/_matrix/client/*/keys/query', lambda r: r.abort())
+        login(e9, 'erik@example.org', PW4)
+        e9.goto(BASE + '/nachrichten')
+        try:
+            st = keystate(e9, 90000)
+        except Exception:
+            st = 'hängt'
+        check(st == 'fehler', f'8. Schlüsselabfrage fällt aus: Hinweis statt Hängen ({st})')
+        if st == 'fehler':
+            e9.unroute('**/_matrix/client/*/keys/query')
+            e9.click('button:has-text("Erneut versuchen")')
+            settle(e9, 'hat nicht geklappt'); st = keystate(e9)
+            check(st == 'ok', f'8. „Erneut versuchen“ entsperrt das Gerät ({st})')
+        e9c.close()
         b.close()
 finally:
     srv.terminate(); syn.terminate()

@@ -41,6 +41,7 @@
 				<tr><td>{c.label}</td><td class="st {c.state}">{stateWord[c.state]}</td><td>{c.detail}</td></tr>
 			{/each}
 			<tr><td>Tägliche Sicherung</td><td class="st {data.backup.state}">{stateWord[data.backup.state]}</td><td>{data.backup.detail}</td></tr>
+			<tr><td>Zweite Sicherung außerhalb</td><td class="st {data.offsite.state}">{stateWord[data.offsite.state]}</td><td>{data.offsite.detail}</td></tr>
 		</tbody>
 	</table>
 </section>
