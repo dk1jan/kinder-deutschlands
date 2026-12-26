@@ -347,3 +347,16 @@ Der 2FA-Schlüssel wird nach der Einrichtung nie wieder angezeigt. Wechsel der A
 - **Gesperrt wird auf dem Server** (`hooks.server.ts` nach Route, `notify()`/`pushNotice()` für Mitteilungen), die Oberfläche blendet nur aus. Neue Seiten, Schnittstellen und Mitteilungsarten eines Bereichs müssen in `features.ts` eingetragen werden.
 - **Bewusst:** Mitteilungen während der Sperre werden nicht nachgeholt. Einladungslinks für Gäste (`/e/…`) sind bei „Nur Team“ ebenfalls zu. Aufräumen und Ablauf (Anzeigen, vergangene Einladungen) laufen weiter wie bisher.
 
+
+## D-099 · Nutzungsregeln mit Zustimmung (26.12.2026)
+- **Entscheidung Jan (Vorschau vom 26.12.):** Nutzungsregeln stehen in der Software (`src/lib/server/terms.ts`) mit Fassung `TERMS_VERSION`. Neue Mitglieder stimmen bei der Registrierung zu, bestehende einmal beim nächsten Besuch. Gespeichert werden nur Fassung und Zeitpunkt.
+- **Neue Fassung:** `TERMS_VERSION` nur erhöhen, wenn sich der Inhalt wirklich ändert; dann werden alle noch einmal gefragt.
+- **Ohne Zustimmung immer erreichbar:** Rechtstexte, Feedback, Konto (Export, Löschen), Abmelden, Verwaltung, Schnittstellen.
+- **Rechtliche Prüfung:** Texte sind Entwürfe. Die Bestätigung in Verwaltung → Rechtstexte merkt sich den Fingerabdruck der Texte; ändert sich ein Text, steht wieder „Entwurf“ da.
+
+## D-100 · Zweite Sicherung außerhalb des Servers (26.12.2026)
+- **Entscheidung Jan (Vorschau vom 26.12.):** jede Nacht eine verschlüsselte Kopie bei einem anderen Anbieter in der EU. Den Anbieter wählt Jan.
+- **Technik:** rclone im Web-Image, SFTP + `crypt` (Inhalt verschlüsselt, Dateinamen mit Datum sichtbar). Der Container `backup` schreibt am Ende `last-backup-complete.json`; die App prüft alle 10 Minuten und überträgt neue Sätze, nach einem Fehler stündlich. Übertragene Größe wird geprüft, erst dann werden alte Stände gelöscht (Datenbanken 14, Bilder und Chat-Medien 3) – nach Anzahl, nie nach Alter.
+- **Zugang:** in `settings` mit `APP_SECRET` verschlüsselt, nie in Prozessliste, Log oder HTML. Server-Schlüssel wird beim Speichern gemerkt; ändert er sich, stoppt die Übertragung.
+- **Sicherungspasswort:** kennt nur Jan. Ohne dieses Passwort ist die Kopie wertlos, ohne `APP_SECRET` sind nach der Wiederherstellung verschlüsselte Einstellungen, 2FA und Chat-Konten nicht nutzbar. Beides getrennt vom Server aufbewahren.
+- **Grenzen:** Die Löschliste geht mit, aber nur einmal je Nacht. Wer mit Zugriff auf den Server die Zugangsdaten hat, kann auch die Kopie löschen; Schutz dagegen nur mit Snapshots beim Anbieter.

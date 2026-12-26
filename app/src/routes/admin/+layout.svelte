@@ -26,6 +26,7 @@
 			{ href: '/admin/affiliate', label: 'Affiliate', icon: 'extern', show: data.may.affiliate },
 			{ href: '/admin/rechtstexte', label: 'Rechtstexte', icon: 'schild', show: data.may.affiliate },
 			{ href: '/admin/funktionen', label: 'Funktionen', icon: 'ebenen', show: data.may.settings },
+			{ href: '/admin/sicherung', label: 'Sicherung', icon: 'schloss', show: data.may.settings },
 			{ href: '/admin/einstellungen', label: 'Einstellungen', icon: 'einstellungen', show: data.may.settings }
 		].filter((i) => i.show)
 	);

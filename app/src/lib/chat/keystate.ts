@@ -30,3 +30,25 @@ export function lockedOutcome(kind: StorageKind, secretMatches: boolean): Locked
 export function passwordAccepted(checkedAgainstBackup: boolean, matches: boolean): boolean {
 	return !checkedAgainstBackup || matches;
 }
+
+/** Mehrfach versuchen, mit wachsender Pause dazwischen (F-067). Der letzte Fehler kommt durch. */
+export async function retry<T>(fn: () => Promise<T>, waits: number[] = [500, 3000]): Promise<T> {
+	for (const ms of waits) {
+		try {
+			return await fn();
+		} catch {
+			await new Promise((r) => setTimeout(r, ms));
+		}
+	}
+	return fn();
+}
+
+/** Bricht das Warten nach der angegebenen Zeit mit einem Fehler ab. */
+export async function within<T>(ms: number, fn: () => Promise<T>): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		return await Promise.race([fn(), new Promise<never>((_, rej) => (timer = setTimeout(() => rej(new Error('Zeit überschritten')), ms)))]);
+	} finally {
+		clearTimeout(timer);
+	}
+}

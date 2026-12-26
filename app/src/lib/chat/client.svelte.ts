@@ -2,7 +2,7 @@
 // Ein Client je Seite (bleibt beim Navigieren innerhalb der App bestehen). Zugangsdaten nur in diesem Browser.
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk';
 import { clearSecret, deriveChatSecret, readSecret, rememberPassword, storeSecret } from './secret';
-import { lockedOutcome, passwordAccepted, storageKind } from './keystate';
+import { lockedOutcome, passwordAccepted, retry, storageKind, within } from './keystate';
 
 type Sdk = typeof import('matrix-js-sdk');
 export type Status = 'aus' | 'laedt' | 'bereit' | 'fehler' | 'nicht_eingerichtet';
@@ -10,9 +10,10 @@ export type Status = 'aus' | 'laedt' | 'bereit' | 'fehler' | 'nicht_eingerichtet
  * Schlüssel aus dem Passwort (D-066): ok · arbeitet · passwort (einmal Passwort eingeben, z. B. nach Passkey-Anmeldung)
  * · abweichend (Passwort hat sich geändert und kein freigeschaltetes Gerät hat neu verpackt: altes Passwort oder neu beginnen)
  * · frueher (Sicherung aus der Zeit vor D-066: Wiederherstellungsschlüssel einmal eingeben oder neu beginnen, F-017)
+ * · fehler (Einrichten oder Entsperren hat nicht geklappt, z. B. Netz weg: „Erneut versuchen“, F-067)
  * · neu/gesperrt nur kurz während der Prüfung.
  */
-export type KeyState = 'unbekannt' | 'neu' | 'gesperrt' | 'ok' | 'arbeitet' | 'passwort' | 'abweichend' | 'frueher';
+export type KeyState = 'unbekannt' | 'neu' | 'gesperrt' | 'ok' | 'arbeitet' | 'passwort' | 'abweichend' | 'frueher' | 'fehler';
 
 export interface ChatContact {
 	contactId: string;
@@ -345,7 +346,14 @@ async function setupWithSecret(secret: string) {
 async function unlockWith(k: Uint8Array<ArrayBuffer>) {
 	ssKey = k;
 	const crypto = client!.getCrypto()!;
-	await crypto.bootstrapCrossSigning({});
+	// F-067: Die geheimen Schlüssel lassen sich nur übernehmen, wenn die öffentlichen Schlüssel des Kontos schon auf dem
+	// Gerät liegen. Auf einem neuen Gerät holt die Bibliothek sie nebenbei – bei langsamem Netz zu spät. Darum hier
+	// ausdrücklich abfragen und bei einem Fehler noch einmal versuchen.
+	// Ohne Netz wartet die Bibliothek sonst endlos, daher höchstens 15 s je Versuch.
+	await retry(() => within(15_000, async () => {
+		if (!(await crypto.userHasCrossSigningKeys(chat.userId, true))) throw new Error('Öffentliche Schlüssel noch nicht geladen');
+		await crypto.bootstrapCrossSigning({});
+	}));
 	await crypto.loadSessionBackupPrivateKeyFromSecretStorage().catch(() => {});
 	await crypto.checkKeyBackupAndEnable();
 	void crypto.restoreKeyBackup().then(bump).catch(() => {});
@@ -359,9 +367,27 @@ async function rewrap(secret: string) {
 	await crypto.bootstrapSecretStorage({ createSecretStorageKey: async () => key, setupNewSecretStorage: true });
 }
 
+/** Mit einem früheren Schlüssel entsperren und die Sicherung gleich auf das aktuelle Passwort umstellen. */
+async function unlockAndRewrap(k: Uint8Array<ArrayBuffer>) {
+	await unlockWith(k);
+	const now = readSecret(chat.userId);
+	if (now) await rewrap(now);
+	await refreshKeyState();
+}
+
 let keysBusy: Promise<void> | null = null;
 export function autoKeys(): Promise<void> {
-	return (keysBusy ??= doAutoKeys().finally(() => (keysBusy = null)));
+	return (keysBusy ??= guarded(doAutoKeys).finally(() => (keysBusy = null)));
+}
+
+/** Schlägt ein Schritt fehl, bleibt die Anzeige nicht auf „wird eingerichtet“ stehen, sondern bietet „Erneut versuchen“ (F-067). */
+async function guarded<T>(fn: () => Promise<T>): Promise<T> {
+	try {
+		return await fn();
+	} catch (e) {
+		chat.keys = 'fehler';
+		throw e;
+	}
 }
 async function doAutoKeys() {
 	if (!client) return;
@@ -416,10 +442,7 @@ export async function useOldPassword(oldPassword: string): Promise<boolean> {
 	const k = await keyFromSecret(old);
 	if (!k) return false;
 	chat.keys = 'arbeitet';
-	await unlockWith(k);
-	const now = readSecret(chat.userId);
-	if (now) await rewrap(now);
-	await refreshKeyState();
+	await guarded(() => unlockAndRewrap(k));
 	return true;
 }
 
@@ -430,15 +453,17 @@ export async function startFresh(): Promise<void> {
 	const secret = readSecret(chat.userId);
 	if (!secret) throw new Error('Bitte zuerst dein Passwort eingeben.');
 	chat.keys = 'arbeitet';
-	const t = await api<{ token: string }>('/api/chat/bestaetigung', { json: {} });
-	if (t.error) throw new Error(t.error);
-	await crypto.resetEncryption(async (make) => {
-		await make({ type: 'de.kinder.reauth', token: t.token, identifier: { type: 'm.id.user', user: c.getUserId()! } } as never);
+	await guarded(async () => {
+		const t = await api<{ token: string }>('/api/chat/bestaetigung', { json: {} });
+		if (t.error) throw new Error(t.error);
+		await crypto.resetEncryption(async (make) => {
+			await make({ type: 'de.kinder.reauth', token: t.token, identifier: { type: 'm.id.user', user: c.getUserId()! } } as never);
+		});
+		const key = await crypto.createRecoveryKeyFromPassphrase(secret);
+		ssKey = key.privateKey;
+		await crypto.bootstrapSecretStorage({ createSecretStorageKey: async () => key, setupNewSecretStorage: true, setupNewKeyBackup: true });
+		await refreshKeyState();
 	});
-	const key = await crypto.createRecoveryKeyFromPassphrase(secret);
-	ssKey = key.privateKey;
-	await crypto.bootstrapSecretStorage({ createSecretStorageKey: async () => key, setupNewSecretStorage: true, setupNewKeyBackup: true });
-	await refreshKeyState();
 }
 
 /** Übergang: Konten mit altem Wiederherstellungsschlüssel (vor D-066) einmal entsperren, danach mit Passwort verpackt. */
@@ -455,10 +480,7 @@ export async function unlockKeys(input: string): Promise<boolean> {
 	if (!tuple) return false;
 	if (!(await c.secretStorage.checkKey(priv, tuple[1] as never))) return false;
 	chat.keys = 'arbeitet';
-	await unlockWith(priv);
-	const now = readSecret(chat.userId);
-	if (now) await rewrap(now);
-	await refreshKeyState();
+	await guarded(() => unlockAndRewrap(priv));
 	return true;
 }
 

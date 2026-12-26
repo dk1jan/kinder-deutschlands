@@ -13,7 +13,7 @@ function deletionFile(): string | null {
 
 /** Alle gespeicherten Daten zur eigenen Person (DSGVO-Auskunft/Export). Keine Daten anderer Personen außer deren öffentlicher Kontakt-ID. */
 export async function exportAccount(sql: Sql, userId: string) {
-	const [user] = await sql`select id, email, email_verified_at, display_name, status, created_at, last_login_at,
+	const [user] = await sql`select id, email, email_verified_at, display_name, status, created_at, last_login_at, terms_version, terms_accepted_at,
 		(totp_enabled_at is not null) as zwei_faktor from users where id = ${userId}`;
 	const [profile] = await sql`select contact_id, display_name, can_help, looking_for, interests, child_ages, region_code,
 		discoverable, privacy_preset, visibility, updated_at from user_profiles where user_id = ${userId}`;
@@ -172,7 +172,7 @@ export async function deleteAccount(sql: Sql, userId: string, opts: { fromLog?: 
 		await tx`update approvals set status = 'zurueckgezogen' where requested_by = ${userId} and status = 'offen'`;
 		await tx`update role_assignments set revoked_at = now() where user_id = ${userId} and revoked_at is null`;
 		await tx`update users set status = 'deleted', email = ${'geloescht+' + userId + '@invalid'}, password_hash = '!',
-			totp_secret_enc = null, totp_enabled_at = null, display_name = null where id = ${userId}`;
+			totp_secret_enc = null, totp_enabled_at = null, display_name = null, terms_version = null, terms_accepted_at = null where id = ${userId}`;
 		await tx`insert into deletion_log (user_id) values (${userId})`;
 		await audit(tx as unknown as Sql, { actorId: userId, action: opts.fromLog ? 'account.deletion_reapplied' : 'account.deleted', targetType: 'user', targetId: userId });
 	});

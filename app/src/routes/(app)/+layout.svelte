@@ -207,6 +207,7 @@
 			<nav aria-label="Rechtliches">
 				<a href="/impressum">Impressum</a>
 				<a href="/datenschutz">Datenschutz</a>
+				<a href="/nutzungsregeln">Nutzungsregeln</a>
 				{#if partner}<a href="/partnerlinks">Partnerlinks</a>{/if}
 				<a href="/karte/quellen">Datenquellen</a>
 				<a href="/feedback?seite={encodeURIComponent(page.url.pathname)}" data-sveltekit-noscroll>Feedback</a>
@@ -258,6 +259,7 @@
 				{#if data.canAdmin}<li><a href="/admin">Verwaltung</a></li>{/if}
 				<li><a href="/impressum">Impressum</a></li>
 				<li><a href="/datenschutz">Datenschutz</a></li>
+				<li><a href="/nutzungsregeln">Nutzungsregeln</a></li>
 				{#if partner}<li><a href="/partnerlinks">Partnerlinks</a></li>{/if}
 				<li><a href="/karte/quellen">Datenquellen</a></li>
 			</ul>

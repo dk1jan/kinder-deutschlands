@@ -58,7 +58,7 @@ try:
     # Emil als dritter Kontakt von Anna (Testdaten, nur für diesen Lauf)
     q.execute("select id from users where email = 'emil@example.org'")
     if not q.fetchone():
-        q.execute("insert into users (email, password_hash, email_verified_at) values ('emil@example.org', '!', now()) returning id")
+        q.execute("insert into users (email, password_hash, email_verified_at, terms_version) values ('emil@example.org', '!', now(), '9999') returning id")
         emil_id = q.fetchone()[0]
         q.execute("insert into user_profiles (user_id, contact_id, display_name) values (%s, 'EMIL7K2QZ', 'Emil')", (emil_id,))
         q.execute("select id from users where email = 'anna@example.org'")

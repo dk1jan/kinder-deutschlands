@@ -154,6 +154,40 @@ curl -fsS http://127.0.0.1:3120/healthz >/dev/null || fail "Umzug: App nach Impo
 rm -rf "$U"
 echo "OK  Umzug: Export → Import stellt Datenbank, Chat-Datenbank und Bilder wieder her"
 
+# Zweite Sicherung (D-100): Satz verschlüsselt auf einen SFTP-Speicher legen, Daten löschen, mit wiederherstellen.sh zurückholen
+dc exec -T web sh -c 'command -v rclone ssh-keyscan ssh-keygen >/dev/null' || fail "rclone/ssh fehlen im Image"
+U=$(mktemp -d)
+NETZ=kdstack_backend
+docker run -d --name kdstack-speicher --network "$NETZ" -v kdstack_backups:/backups:ro -u 0 --entrypoint sh "$IMG" -c 'mkdir -p /speicher && exec rclone serve sftp /speicher --addr :2022 --user kd --pass speicher-pw' >/dev/null || fail "SFTP-Speicher"
+# Dieses Konto wurde „nach der Sicherung“ gelöscht: Es steht nur in der Löschliste und muss nach der Wiederherstellung wieder gelöscht sein
+WEG=$(dc exec -T db psql -U kd -d kd -qtAc "insert into users (email, password_hash, email_verified_at) values ('weg@example.org', 'x', now()) returning id" | head -1 | tr -d '\r')
+[ -n "$WEG" ] || fail "Testkonto für die Löschliste"
+dc exec -T db sh -c 'pg_dump -U kd -d kd -Fc' > "$U/kd.dump" && dc exec -T db sh -c 'pg_dump -U kd -d synapse -Fc' > "$U/synapse.dump" || fail "Sicherungssatz"
+docker cp "$U/kd.dump" kdstack-speicher:/tmp/kd.dump; docker cp "$U/synapse.dump" kdstack-speicher:/tmp/synapse.dump
+dc exec -T web tar czf - -C /data/media . > "$U/media.tar.gz"; docker cp "$U/media.tar.gz" kdstack-speicher:/tmp/media.tar.gz
+echo "$WEG" > "$U/deletions.log"; docker cp "$U/deletions.log" kdstack-speicher:/tmp/deletions.log
+docker exec kdstack-speicher sh -c '
+set -e
+export RCLONE_CONFIG_KRYPT_TYPE=crypt RCLONE_CONFIG_KRYPT_REMOTE=/speicher/kd RCLONE_CONFIG_KRYPT_PASSWORD=$(printf %s "stack-test-sicherung-1" | rclone obscure -) RCLONE_CONFIG_KRYPT_FILENAME_ENCRYPTION=off RCLONE_CONFIG_KRYPT_DIRECTORY_NAME_ENCRYPTION=false
+rclone copyto /tmp/kd.dump krypt:daily-2026-01-01T00-00-00.dump
+rclone copyto /tmp/synapse.dump krypt:chat-2026-01-01T00-00-00.dump
+rclone copyto /tmp/deletions.log krypt:deletions.log
+rclone copyto /tmp/media.tar.gz krypt:media-2026-01-01T00-00-00.tar.gz
+' || fail "Sicherung verschlüsselt ablegen"
+docker exec kdstack-speicher sh -c 'head -c 5 /speicher/kd/daily-*' | grep -q PGDMP && fail "Zweite Sicherung liegt unverschlüsselt da"
+dc exec -T db psql -U kd -d kd -q -c "delete from chat_accounts where localpart = 'kstacktest234567'; delete from users where email = 'stack@example.org'" || fail "Testdaten ändern"
+dc exec -T web rm -f /data/media/umzug-marke.txt
+KD_STACK=kdstack KD_UMZUG_DIR="$U" KD_NETZ="$NETZ" KD_HOST=kdstack-speicher KD_PORT=2022 KD_USER=kd KD_PASS=speicher-pw KD_PFAD=kd KD_CRYPT=stack-test-sicherung-1 KD_JA=1 \
+	bash "$ROOT/deploy/wiederherstellen.sh" > "$U/wieder.log" 2>&1 || { cat "$U/wieder.log"; docker rm -f kdstack-speicher >/dev/null; fail "Wiederherstellung"; }
+docker rm -f kdstack-speicher >/dev/null
+dc exec -T db psql -U kd -d kd -tAc "select count(*) from users where email = 'stack@example.org'" | grep -q '^1$' || fail "Wiederherstellung: Datenbank"
+dc exec -T web cat /data/media/umzug-marke.txt | grep -q umzugstest || fail "Wiederherstellung: Bilder"
+curl -fsS http://127.0.0.1:3120/healthz >/dev/null || fail "Wiederherstellung: App nicht erreichbar"
+for _ in 1 2 3 4 5 6; do W=$(dc exec -T db psql -U kd -d kd -tAc "select count(*) from users where email = 'weg@example.org'"); [ "$W" = 0 ] && break; sleep 2; done
+[ "$W" = 0 ] || fail "Wiederherstellung: gelöschtes Konto ist wieder da"
+rm -rf "$U"
+echo "OK  Zweite Sicherung: verschlüsselt abgelegt, geholt und wiederhergestellt"
+
 dc logs synapse 2>&1 | grep -q "Traceback" && fail "Fehler im Synapse-Log"
 dc logs web 2>&1 | grep -q "\[chat\] Synapse-Konfiguration" || fail "Web hat keine Synapse-Konfiguration geschrieben"
 echo "OK  Logs sauber"

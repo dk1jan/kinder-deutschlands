@@ -36,7 +36,7 @@
 	<form method="POST" action="?/speichern" class="grid" autocomplete="off">
 		<div class="field wide">
 			<label for="host">Mailserver (SMTP)</label>
-			<input id="host" name="host" required value={m.host} placeholder="jan-krueger.org" spellcheck="false" autocapitalize="off" />
+			<input id="host" name="host" required value={m.host} placeholder="kinder-deutschlands.de" spellcheck="false" autocapitalize="off" />
 		</div>
 		<div class="field">
 			<label for="port">Port</label>
@@ -49,11 +49,11 @@
 		</div>
 		<div class="field">
 			<label for="from">Absenderadresse</label>
-			<input id="from" name="from" type="email" required value={m.from} placeholder="noreply@jan-krueger.org" spellcheck="false" autocapitalize="off" />
+			<input id="from" name="from" type="email" required value={m.from} placeholder="noreply@kinder-deutschlands.de" spellcheck="false" autocapitalize="off" />
 		</div>
 		<div class="field">
 			<label for="user">Benutzername</label>
-			<input id="user" name="user" value={m.user} placeholder="noreply@jan-krueger.org" spellcheck="false" autocapitalize="off" autocomplete="off" />
+			<input id="user" name="user" value={m.user} placeholder="noreply@kinder-deutschlands.de" spellcheck="false" autocapitalize="off" autocomplete="off" />
 		</div>
 		<div class="field">
 			<label for="password">Passwort {#if m.hasPassword}<span class="muted">(gespeichert – leer lassen, um es zu behalten)</span>{/if}</label>
@@ -83,8 +83,8 @@
 	<details>
 		<summary>Wo bekomme ich die Daten her?</summary>
 		<ol>
-			<li>Plesk → Domain <code>jan-krueger.org</code> → <strong>E-Mail-Adressen</strong> → <strong>E-Mail-Adresse erstellen</strong>, z. B. <code>noreply</code>, starkes Passwort.</li>
-			<li>Hier eintragen: Mailserver <code>jan-krueger.org</code>, Port 587, Benutzername und Absender = die neue Adresse, Passwort aus Schritt 1.</li>
+			<li>Plesk → Domain <code>kinder-deutschlands.de</code> → <strong>E-Mail-Adressen</strong> → <strong>E-Mail-Adresse erstellen</strong>, z. B. <code>noreply</code>, starkes Passwort.</li>
+			<li>Hier eintragen: Mailserver <code>kinder-deutschlands.de</code>, Port 587, Benutzername und Absender = die neue Adresse, Passwort aus Schritt 1.</li>
 			<li>Speichern, dann „Test-E-Mail an mich senden“. Landet sie im Spam: in Plesk unter Mail-Einstellungen DKIM aktivieren.</li>
 		</ol>
 	</details>

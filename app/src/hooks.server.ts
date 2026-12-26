@@ -1,5 +1,6 @@
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit';
 import { error, redirect } from '@sveltejs/kit';
+import { needsTerms, termsAccepted } from '$lib/server/terms';
 import { featureOf } from '$lib/features';
 import { requestFeatures } from '$lib/server/features';
 import { db } from '$lib/server/db';
@@ -13,6 +14,7 @@ import { loadAerial } from '$lib/server/aerial';
 import { startChatJobs } from '$lib/server/chat/jobs';
 import { startAngeboteJobs } from '$lib/server/angebote/jobs';
 import { startWarningJobs } from '$lib/server/warnings/jobs';
+import { startOffsiteJobs } from '$lib/server/offsite';
 import { proxyMatrix } from '$lib/server/chat/proxy';
 
 // Beim Start: Kontolöschungen aus der Löschliste erneut anwenden (wichtig nach einer Wiederherstellung).
@@ -34,6 +36,8 @@ export const init: ServerInit = async () => {
 	startAngeboteJobs();
 	// Amtliche Wetterwarnungen (DWD) alle 5 Minuten
 	startWarningJobs();
+	// Zweite Sicherung außerhalb des Servers (F-071)
+	startOffsiteJobs(db());
 };
 
 const THEMES = new Set(['system', 'light', 'dark']);
@@ -90,6 +94,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (feat && !stopLive && !(await requestFeatures(db(), event.locals)).includes(feat.key)) {
 		if (route.startsWith('/api/') || route.startsWith('/live/')) error(404, 'Diese Funktion ist noch nicht freigeschaltet.');
 		redirect(303, '/mehr?bald=1');
+	}
+
+	// Nutzungsregeln (F-070): Mitglieder stimmen der aktuellen Fassung einmal zu
+	if (event.locals.user && event.locals.session?.mfaVerified && !termsAccepted(event.locals.user.terms_version) && needsTerms(event.route.id, path, event.request.method)) {
+		redirect(303, `/nutzungsregeln/zustimmen?weiter=${encodeURIComponent(path + event.url.search)}`);
 	}
 
 	const theme = event.locals.theme;

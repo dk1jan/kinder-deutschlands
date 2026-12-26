@@ -321,6 +321,21 @@ try {
 		}
 		r = await gast.req('/admin/funktionen', { form: { marktplatz: 'an' } });
 		check(r.status !== 200, 'Schalter nur für die Verwaltung');
+		// Nutzungsregeln (F-070): öffentlich lesbar, angemeldete Mitglieder stimmen einmal zu
+		r = await gast.req('/nutzungsregeln');
+		check(r.status === 200 && r.body.includes('Wie wir moderieren') && r.body.includes('Entwurf'), 'Nutzungsregeln öffentlich, als Entwurf gekennzeichnet');
+		r = await req('/karte?z=9');
+		check(r.status === 303 && r.location === '/nutzungsregeln/zustimmen?weiter=%2Fkarte%3Fz%3D9', `Ohne Zustimmung: einmal fragen (${r.location})`);
+		for (const p of ['/datenschutz', '/impressum', '/nutzungsregeln', '/profil/konto', '/admin']) {
+			r = await req(p);
+			check(r.status === 200, `Ohne Zustimmung erreichbar: ${p}`);
+		}
+		r = await req('/nutzungsregeln/zustimmen?weiter=%2Fkarte%3Fz%3D9');
+		check(r.status === 200 && r.body.includes('Ich stimme zu'), 'Zustimmungsseite');
+		r = await req('/nutzungsregeln/zustimmen?weiter=%2Fkarte%3Fz%3D9', { form: {} });
+		check(r.status === 303 && r.location === '/karte?z=9', 'Zugestimmt, zurück zur gewünschten Seite');
+		r = await req('/karte?z=9');
+		check(r.status === 200, 'Danach keine weitere Nachfrage');
 		r = await req('/marktplatz');
 		check(r.status === 200, 'Startstellung: Team sieht „Nur Team“-Bereiche');
 		r = await req('/partnerlinks');
@@ -357,6 +372,14 @@ try {
 	check(r.status === 400, 'Admin: ungültige Mail-Einstellungen abgelehnt');
 	r = await req('/admin/einstellungen?/zuruecksetzen', { method: 'POST', form: {} });
 	check(r.status === 200, 'Admin: gespeicherte Mail-Einstellungen entfernt');
+	// Zweite Sicherung (F-071): Seite, Prüfung der Eingaben, keine Verbindung → nichts gespeichert, Passwort nie im HTML
+	r = await req('/admin/sicherung');
+	check(r.status === 200 && r.body.includes('Nicht eingerichtet'), 'Admin: Seite Sicherung zeigt „nicht eingerichtet“');
+	const off = { host: '127.0.0.1', port: '2', user: 'kd', path: 'kinder', password: 'Smoke-Speicher-42', crypt: 'Smoke-Sicherungswort-42', crypt2: 'Smoke-Sicherungswort-42' };
+	r = await req('/admin/sicherung?/speichern', { method: 'POST', form: off });
+	check(r.status === 400 && r.body.includes('außerhalb des Servers aufbewahrst'), 'Admin: Sicherungspasswort nur mit Bestätigung der Aufbewahrung');
+	r = await req('/admin/sicherung?/speichern', { method: 'POST', form: { ...off, stored: 'on' } });
+	check(r.status === 400 && !r.body.includes('Smoke-Speicher-42') && !r.body.includes('Smoke-Sicherungswort-42'), 'Admin: nicht erreichbarer Speicher wird abgelehnt, Passwörter nie im HTML');
 	r = await req('/admin?/testmail', { method: 'POST', form: {} });
 	check(r.status === 200 && lastMailTo('admin@example.org')?.subject.includes('Test'), 'Admin: Test-E-Mail wird verschickt');
 
@@ -366,8 +389,9 @@ try {
 	const pwB = 'Papa mag lange Spaziergaenge 2';
 
 	r = await A.req('/registrieren', { method: 'POST', form: { email: 'anna@example.org', password: pwA, password2: pwA } });
-	check(r.status === 400 && r.body.includes('Erwachsene'), 'Registrierung ohne Volljährigkeit abgelehnt');
-	r = await A.req('/registrieren', { method: 'POST', form: { email: 'anna@example.org', password: pwA, password2: pwA, adult: 'on' } });
+	// Beides in einer Anfrage: Das Limit (5 Registrierungen je Stunde und Anschluss) reicht sonst nicht für den Rest
+	check(r.status === 400 && r.body.includes('Erwachsene') && r.body.includes('stimme den Nutzungsregeln zu') && r.body.includes('/datenschutz'), 'Registrierung ohne Volljährigkeit und ohne Zustimmung zu den Nutzungsregeln abgelehnt');
+	r = await A.req('/registrieren', { method: 'POST', form: { email: 'anna@example.org', password: pwA, password2: pwA, adult: 'on', terms: 'on' } });
 	check(r.status === 200 && r.body.includes('Fast geschafft'), 'Registrierung: Bestätigungs-E-Mail angekündigt');
 	let mail = lastMailTo('anna@example.org');
 	const verifyLink = /https?:\/\/\S+\/registrieren\/bestaetigen\?t=(\S+)/.exec(mail?.text ?? '');
@@ -383,7 +407,7 @@ try {
 	r = await A.req('/registrieren/bestaetigen', { method: 'POST', form: { t: verifyLink?.[1] ?? '' } });
 	check(r.status === 400, 'Bestätigungslink nur einmal gültig');
 
-	r = await A.req('/registrieren', { method: 'POST', form: { email: 'anna@example.org', password: pwA, password2: pwA, adult: 'on' } });
+	r = await A.req('/registrieren', { method: 'POST', form: { email: 'anna@example.org', password: pwA, password2: pwA, adult: 'on', terms: 'on' } });
 	mail = lastMailTo('anna@example.org');
 	check(r.status === 303 || (r.status === 200 && mail?.subject.includes('schon ein Konto')), 'Doppelte Registrierung verrät nichts, Mail „schon ein Konto“');
 
@@ -418,7 +442,7 @@ try {
 	check((r.headers.get('cache-control') ?? '').includes('no-store'), 'QR-Kontaktkarte wird nicht zwischengespeichert');
 
 	// Zweites Mitglied
-	r = await B.req('/registrieren', { method: 'POST', form: { email: 'ben@example.org', password: pwB, password2: pwB, adult: 'on' } });
+	r = await B.req('/registrieren', { method: 'POST', form: { email: 'ben@example.org', password: pwB, password2: pwB, adult: 'on', terms: 'on' } });
 	const vB = /bestaetigen\?t=(\S+)/.exec(lastMailTo('ben@example.org')?.text ?? '')?.[1];
 	r = await B.req('/registrieren/bestaetigen', { method: 'POST', form: { t: vB ?? '' } });
 	check(r.status === 303 && B.jar.has('kd_session'), 'Zweites Mitglied registriert und bestätigt');
@@ -716,7 +740,7 @@ try {
 
 	const C = client();
 	const pwC = 'Cem fragt viel nach Kitas 3';
-	await C.req('/registrieren', { method: 'POST', form: { email: 'cem@example.org', password: pwC, password2: pwC, adult: 'on' } });
+	await C.req('/registrieren', { method: 'POST', form: { email: 'cem@example.org', password: pwC, password2: pwC, adult: 'on', terms: 'on' } });
 	const vC = /bestaetigen\?t=(\S+)/.exec(lastMailTo('cem@example.org')?.text ?? '')?.[1];
 	await C.req('/registrieren/bestaetigen', { method: 'POST', form: { t: vC ?? '' } });
 	r = await C.req(`${postPath}?/antworten`, { method: 'POST', form: { body: 'Die Krabbelgruppe im Bürgerhaus ist toll.' } });
@@ -979,7 +1003,7 @@ try {
 	check(r.status === 200 && r.body.includes('anmelden') && !r.body.includes('Smoke-Laufrad'), 'Marktplatz ohne Anmeldung: nur Hinweis');
 	const D = client();
 	// Registrierung ist je Adresse auf 5 pro Stunde begrenzt – Dora bekommt das Passwort-Hash von Cem (nur im Test)
-	await sqlT`insert into users (email, password_hash, email_verified_at) select 'dora@example.org', password_hash, now() from users where email = 'cem@example.org'`;
+	await sqlT`insert into users (email, password_hash, email_verified_at, terms_version) select 'dora@example.org', password_hash, now(), '9999' from users where email = 'cem@example.org'`;
 	r = await D.req('/anmelden?/anmelden', { form: { email: 'dora@example.org', password: pwC } });
 	r = await D.req('/profil');
 	check(r.status === 200 && r.body.includes('Familien-ID'), 'Viertes Mitglied angemeldet');
